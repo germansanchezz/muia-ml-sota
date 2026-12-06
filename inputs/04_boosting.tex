@@ -33,7 +33,7 @@ positivo en cuanto el acierto supera $1/K$; con $K=2$ se recupera AdaBoost. El t
 \paragraph{\emph{Gradient boosting}.} \citet{friedman2001greedy} generaliza el esquema a cualquier pérdida derivable $L$ como descenso por gradiente en el espacio de funciones: ajusta por mínimos cuadrados un árbol de $J$ hojas $\{R_{jm}\}$ a los pseudo-residuos y fija el valor $c_{jm}$ de cada hoja con la pérdida real,
 \begin{equation}\label{eq:b3-gb}
 \tilde y_i=-\left[\frac{\partial L(y_i,F(\mathbf{x}_i))}{\partial F(\mathbf{x}_i)}\right]_{F=F_{m-1}},\qquad
-F_m(\mathbf{x})=F_{m-1}(\mathbf{x})+\nu\sum_{j=1}^{J}c_{jm}\,\mathbb{1}(\mathbf{x}\in R_{jm}).
+F_m(\mathbf{x})=F_{m-1}(\mathbf{x})+\nu\sum_{j=1}^{J}c_{jm}\,\mathbf{1}[\mathbf{x}\in R_{jm}].
 \end{equation}
 Con pérdida cuadrática $\tilde y_i$ es el residuo; la absoluta o la de Huber dan versiones robustas, y AdaBoost es el caso exponencial con $\nu=1$. La tasa $\nu$ (\emph{shrinkage}) resulta decisiva: con $\nu=1$ el mejor error (0,48) llega en 15 iteraciones y con $\nu=0{,}06$ baja a 0,32 en 326; de ahí la receta $\nu\le0{,}1$, $M$ grande, parada temprana y $J\approx6$. En 100 problemas de 5 clases su versión multinomial gana en 78, pero con la misma $\nu=0{,}1$ las diferencias con LogitBoost y AdaBoost.MH casi desaparecen: pesa más la tasa que el algoritmo. El \emph{stochastic gradient boosting} \citep{friedman2002stochastic} ajusta cada árbol con una submuestra sin reemplazo de fracción $f$ (óptimo $\approx0{,}4$--$0{,}6$ en regresión, sin valor universal): árboles peores pero menos correlados, un híbrido de boosting y \emph{bagging}.
 
@@ -66,7 +66,7 @@ NGBoost \citep{duan2020ngboost} predice los parámetros $\theta$ de una distribu
 \caption{Comparativa de los métodos de \emph{boosting} revisados.}
 \label{tab:b3-comparativa}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}l l X X X@{}}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
 Método & Referencia & Idea clave & Aportación & Limitación \\
 \midrule
