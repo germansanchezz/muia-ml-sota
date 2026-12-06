@@ -1,47 +1,41 @@
 %\documentclass[a4paper,11pt]{article}
 \documentclass{article}
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \usepackage{graphics,graphicx}
 \usepackage{amsmath,amssymb,graphics,graphicx}
-\usepackage[ansinew]{inputenc}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
 \usepackage[usenames,dvipsnames]{color}
-
-
 \usepackage{natbib}
-
+\usepackage{booktabs}
+\usepackage{tabularx}
 \bibpunct{(}{)}{;}{a}{,}{,}
 
 \textheight 24cm \textwidth 17cm \topmargin-2cm
-%% \evensidemargin   -0.25cm
 \oddsidemargin-0.2cm
-%\pagestyle{empty}
 \renewcommand{\baselinestretch}{1}
 
 \begin{document}
 
-\title{T�TULO}
-
-\author{{Nombre Apellidos}\\
-{\small Afiliaci�n..., Universidad Polit\'ecnica de Madrid, Spain}}
-
+\title{Metaclasificadores: estado del arte}
+\author{{Juan Rodríguez Díaz de Greñu, Germán Sánchez Carmona, Chen Yue Shan, Yanhao Shan}\\
+{\small Máster Universitario en Inteligencia Artificial, Universidad Politécnica de Madrid, Spain}}
 \date{}
 \maketitle
 
-%\title{}
-
-%\address{}
-
-\begin{abstract} Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve.
-\end{abstract}
-
+\input{inputs/00_resumen}
 
 \input{inputs/01_introduccion}
 
-\input{inputs/02_estado_del_arte}
+\section{Estado del arte}
+\label{sec:estado}
 
-\input{inputs/03_estado_del_arte}
+\input{inputs/02_fundamentos_y_bagging}
+\input{inputs/03_random_y_rotation_forests}
+\input{inputs/04_boosting}
+\input{inputs/05_stacking_cascading_hibridos}
 
-\input{inputs/04_conclusiones_y_lineas_futuras}
+\input{inputs/06_conclusiones_y_lineas_futuras}
 
 \bibliographystyle{plainnat}
 \bibliography{references}

@@ -1,0 +1,71 @@
+\section{Conclusiones y líneas futuras}\label{sec:conclusiones}
+
+Los cuatro bloques cuentan una misma historia en los dos ejes de la taxonomía. En la generación de miembros, la literatura ha pasado de buscar la diversidad por azar (\emph{bagging}, \emph{random forest}) o por reponderación (\emph{boosting}) a entenderla como un término más del error, que se equilibra con el sesgo y la varianza \citep{wood2023unified}, y a ver la aleatorización de los bosques como una forma de regularización \citep{mentch2020randomization}. En la combinación, ha pasado de las reglas fijas \citep{kittler1998combining} y los pesos globales a combinaciones aprendidas (\emph{stacking}) y dependientes del ejemplo (selección dinámica, \emph{mixture of experts}). Un mismo principio atraviesa los cuatro bloques: no predecir un ejemplo con un modelo que ha visto su etiqueta, ya sea con el error OOB de los bosques \citep{breiman2001random}, las predicciones \emph{out-of-fold} del \emph{stacking} \citep{ting1999issues}, el \emph{ordered boosting} de CatBoost \citep{prokhorenkova2018catboost} o el conjunto de validación de la selección dinámica \citep{britto2014dynamic}. A continuación retomamos el mayor desafío de cada bloque con dos líneas futuras concretas; las marcadas como \emph{propuesta} son nuestras y combinan trabajos revisados.
+
+\subsection*{Fundamentos y \emph{bagging}}
+
+La teoría ha pasado de argumentos intuitivos a una descomposición en la que la diversidad resta del error, pero con pérdida 0/1 ninguna medida que ignore las etiquetas la captura. \textbf{Mayor desafío:} convertir la teoría unificada de la diversidad en criterios prácticos para construir y podar \emph{ensembles} en clasificación multiclase con pérdida 0/1, donde la diversidad útil depende de la etiqueta \citep{wood2023unified,theisen2023ensembles}.
+\begin{itemize}
+\item \emph{Propuesta: poda guiada por la descomposición.} La poda ordenada de \citet{martinezmunoz2009analysis} ya indica que cuenta la complementariedad y no la diversidad pura (el criterio \emph{Kappa} es el peor). Proponemos sustituir sus criterios heurísticos por el término de diversidad de \citet{wood2023unified}, estimado con el combinador centroide sobre ejemplos OOB, o por el cociente desacuerdo/error de \citet{theisen2023ensembles}, y comprobar si se mantiene la regla práctica del 20--40\,\% de los árboles.
+\item \emph{Estabilidad de la etiqueta votada.} Extender las garantías de \citet{soloff2024bagging}, que cubren la salida numérica con infinitas bolsas, a la clase votada, a un número finito de bolsas y al \emph{random forest}, que sortea también atributos en cada nodo.
+\end{itemize}
+
+\subsection*{\emph{Random forests} y \emph{rotation forests}}
+
+Se ha pasado de aleatorizar para descorrelacionar a rotar o proyectar para obtener cortes oblicuos, pero cada paso se ha validado con un protocolo distinto. \textbf{Mayor desafío:} disponer de una teoría del \emph{random forest} tal como se usa, con \emph{bootstrap} y árboles sin podar, que diga cuánto y cómo aleatorizar ($m_{\text{try}}$, rotaciones o proyecciones) en un problema concreto.
+\begin{itemize}
+\item \emph{Propuesta: decidir cuándo rotar con la cota de Breiman.} La cota~\eqref{eq:b2-cota} y el error OOB permiten estimar $s$ y $\bar\rho$ sin conjunto de test, y \citet{blaser2016random} ya miden el efecto de la rotación sobre $\bar\rho$ y el margen. Proponemos entrenar unos pocos árboles sin rotar y con cada tipo de rotación (aleatoria, por grupos como \emph{rotation forest} o dispersa como SPORF; \citealp{tomita2020sparse}), estimar $s$ y $\bar\rho$ por OOB y quedarse con la variante de menor cota, evaluándolo con un protocolo común (número de árboles, árbol base, implementación) que cierre la discrepancia sobre \emph{rotation forest}.
+\item \emph{Importancias fiables y baratas.} Reconciliar la permutación condicional de \citet{hooker2021unrestricted} con el cálculo exacto y polinómico de TreeSHAP \citep{lundberg2020local} para obtener importancias que resistan la correlación entre atributos a un coste razonable; en paralelo, comprobar si la lectura de la aleatorización como regularización \citep{mentch2020randomization}, probada solo en regresión, vale en clasificación.
+\end{itemize}
+
+\subsection*{\emph{Boosting}}
+
+Del AdaBoost adaptativo se ha pasado a la lectura estadística (modelo aditivo, descenso por gradiente en el espacio de funciones) y a implementaciones que difieren más en el sistema que en el principio. \textbf{Mayor desafío:} conciliar la precisión del \emph{boosting} con su fiabilidad, pues ninguna pérdida convexa tolera el ruido de etiqueta \citep{long2010random}, las probabilidades exigen calibración posterior \citep{niculescu2005predicting} y el rendimiento depende de un ajuste costoso \citep{bentejac2021comparative}, sin una teoría que explique del todo su generalización. Las pérdidas robustas con garantías de optimización siguen abiertas tras RBoost \citep{miao2016rboost}; añadimos dos líneas:
+\begin{itemize}
+\item \emph{Propuesta: calibración nativa con gradiente natural.} NGBoost \citep{duan2020ngboost} predice una distribución completa, pero solo se evaluó en regresión. Proponemos aplicarlo a clasificación (distribución categórica con una regla de puntuación propia) y compararlo con un GBDT calibrado a posteriori con Platt o regresión isotónica, también con datos desplazados, como en \citet{ovadia2019trust}.
+\item \emph{Propuesta: TabPFN y GBDT apilados.} TabPFN supera a CatBoost ajustado hasta 10\,000 ejemplos y 500 variables, y por encima sus autores recomiendan los GBDT \citep{hollmann2025accurate}. Como combinar redes y XGBoost mejoró a cada uno por separado \citep{shwartzziv2022tabular}, proponemos un \emph{stacking} con predicciones \emph{out-of-fold} al estilo de AutoGluon \citep{erickson2020autogluon} en el que TabPFN reciba submuestras de hasta 10\,000 ejemplos y el GBDT el conjunto completo. La pregunta que respondería es si la ventaja de TabPFN en datos pequeños se conserva como miembro de un conjunto grande o si el GBDT la absorbe; habría que comprobarlo frente a un GBDT ajustado con el mismo presupuesto de cómputo.
+\end{itemize}
+
+\subsection*{\emph{Stacking}, \emph{cascading} e híbridos}
+
+Aprender a combinar supera al voto, pero con metamodelos lineales apenas mejora a elegir el mejor modelo \citep{dzeroski2004combining}; el \emph{cascading} sobrevive como \emph{stacking} profundo, y los híbridos, la selección dinámica y la \emph{mixture of experts} parten el espacio de forma dura, por vecindario o blanda. \textbf{Mayor desafío:} decidir \emph{por instancia} qué modelos usar y cuánto cómputo gastar con una confianza que siga siendo fiable cuando cambian los datos, porque el \emph{stacking}, la selección dinámica y las cascadas dependen de probabilidades que se descalibran bajo \emph{shift} \citep{ovadia2019trust}. La teoría del \emph{stacking} multicapa con pocos datos, donde la garantía del \emph{super learner} es solo asintótica, también sigue abierta.
+\begin{itemize}
+\item \emph{Propuesta: reglas de salida vigiladas.} Las cascadas por eficiencia \citep{wang2022wisdom,chen2024frugalgpt} salen cuando la confianza supera un umbral, lo que exige confianzas calibradas \citep{han2022dynamic}. Proponemos fijar cada umbral con una cota de error en validación y vigilarlo con un detector de cambio como ADWIN, tomado de los flujos \citep{bifet2010leveraging}, para recalibrarlo cuando cambien los datos.
+\item \emph{Propuesta: \emph{pools} pensados para seleccionar.} La selección dinámica se evalúa con \emph{pools} genéricos, como 100 perceptrones con \emph{bagging} \citep{cruz2018dynamic}. Proponemos generarlos con el criterio de complementariedad de la poda ordenada \citep{martinezmunoz2009analysis}, medido en la región de competencia y no en todo el conjunto, y elegir su tamaño con el mismo procedimiento que el número de expertos, para el que \citet{yuksel2012twenty} no encuentran comparativas.
+\end{itemize}
+
+\subsection*{Síntesis transversal}
+
+\paragraph{Comparativas y protocolo.} Los rankings dependen del protocolo: \emph{rotation forest} es el mejor método independiente con hasta 100 árboles \citep{gonzalez2020practical} y el último con 5000 \citep{blaser2016random}; CatBoost encabeza el ranking con ajuste en rejilla \citep{bentejac2021comparative} y es el peor \emph{boosting} por defecto \citep{gonzalez2020practical}; y en 176 conjuntos ningún algoritmo domina \citep{mcelfresh2023neural}. Falta una comparativa que fije el número de miembros, el presupuesto de ajuste, la implementación y los tests estadísticos.
+
+\paragraph{Árboles frente a aprendizaje profundo en datos tabulares.} Los conjuntos de árboles mantienen la ventaja por las funciones objetivo irregulares y los atributos poco informativos o con significado propio \citep{grinsztajn2022why}, lo que explica también por qué las rotaciones densas perjudican (Sección~\ref{sec:b2}). La frontera la marcan TabPFN en conjuntos pequeños \citep{hollmann2025accurate} y la pregunta de si un \emph{ensemble} compensa frente a un modelo mayor a igual cómputo \citep{abe2022deep}.
+
+\paragraph{Incertidumbre y calibración.} El \emph{boosting} da probabilidades en forma de S \citep{niculescu2005predicting}, los \emph{deep ensembles} son los más robustos bajo \emph{shift} pero también se descalibran \citep{ovadia2019trust}, y los bosques de cuantiles y generalizados \citep{meinshausen2006quantile,athey2019generalized} estiman distribuciones e intervalos. Es un reto transversal porque esas probabilidades alimentan el \emph{stacking}, los umbrales de las cascadas y la selección dinámica.
+
+\paragraph{Eficiencia y cascadas.} El coste se ataca de forma estática (poda, \emph{random patches}, Extra-Trees, LightGBM) o por instancia (cascadas, \emph{mixture of experts} dispersa; \citealp{viola2004robust,shazeer2017outrageously}). Un criterio común de coste, como el que introducen \citet{xu2014cascades} para los atributos, permitiría comparar ambas vías.
+
+\paragraph{Interpretabilidad.} Las importancias del \emph{random forest} están sesgadas \citep{strobl2007bias}; los pesos no negativos del \emph{stacking} lineal son interpretables \citep{ting1999issues}, pero los del \emph{super learner} son inestables \citep{vanderlaan2007super}; y los híbridos como LMT ofrecen un único modelo, a veces podado hasta la raíz \citep{landwehr2005lmt}.
+
+\paragraph{Flujos de datos.} \emph{Bagging}, bosques y \emph{boosting} tienen versiones incrementales \citep{bifet2010leveraging,gomes2017adaptive,gunasekara2024gradient}, pero faltan medidas de diversidad propias de los flujos y \emph{ensembles} autoajustables \citep{krawczyk2017ensemble,gomes2017survey}, y la selección dinámica y el \emph{stacking} sobre flujos quedan fuera de los trabajos revisados.
+
+\begin{table}[htbp]
+\centering
+\caption{Retos transversales por bloque (\checkmark: reto central del bloque; texto: cómo aparece; ---: no tratado).}\label{tab:retos}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Reto & B1: fundamentos y \emph{bagging} & B2: RF y \emph{rotation forest} & B3: \emph{boosting} & B4: \emph{stacking}, cascadas, híbridos \\
+\midrule
+Teoría de la generalización & \checkmark\ Diversidad con pérdida 0/1 & \checkmark\ Cota $s$--$\bar\rho$ holgada; RF real sin teoría & Márgenes: cota pesimista & \emph{Super learner} solo asintótico \\
+Protocolo de las comparativas & ROSE: una sola ejecución & \checkmark\ \emph{Rotation forest}, mejor o último según $M$ & \checkmark\ CatBoost, primero o peor según el ajuste & SVM ajustado frente a perceptrones; AutoGluon sin tests \\
+Árboles frente a \emph{deep learning} & \emph{Deep ensembles} frente a una red mayor & Rotar quita la ventaja a los árboles & \checkmark\ GBDT frente a TabPFN & \emph{Deep forest} en CIFAR-10; \emph{stacking} de redes y XGBoost \\
+Incertidumbre y calibración & \emph{Deep ensembles} & Bosques de cuantiles y generalizados & \checkmark\ Probabilidades en S; NGBoost & \checkmark\ Descalibración bajo \emph{shift} \\
+Ruido de etiqueta & \emph{Bagging} robusto & RF robusto & \checkmark\ Ninguna pérdida convexa lo tolera & --- \\
+Eficiencia & Poda; \emph{random patches} & Extra-Trees rápido; \emph{rotation forest} caro & LightGBM; ajuste costoso & \checkmark\ Cascadas; MoE disperso \\
+Interpretabilidad & --- & \checkmark\ Importancias sesgadas & --- & Híbridos; pesos de MLR \\
+Flujos de datos & \checkmark\ \emph{Online}/\emph{Leveraging Bagging}, ROSE & ARF, \emph{Mondrian forests} & SGBT & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La Tabla~\ref{tab:retos} resume el panorama: los retos de cada familia son, en buena parte, los mismos vistos desde ángulos distintos. A nuestro juicio, las tres preguntas que ordenan el trabajo futuro son cómo gestionar la diversidad con criterios prácticos, qué modelos y cuánto cómputo usar para cada ejemplo con una confianza que siga calibrada cuando cambian los datos, y si los conjuntos de árboles seguirán siendo la referencia en datos tabulares frente a los modelos preentrenados.

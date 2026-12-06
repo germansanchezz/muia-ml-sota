@@ -1,0 +1,86 @@
+\subsection{\emph{Boosting}}\label{sec:b3}
+
+Frente al \emph{bagging} y los bosques aleatorios (Secciones~\ref{sec:b1} y~\ref{sec:b2}), que entrenan miembros independientes y promedian para reducir varianza, el \emph{boosting} construye el conjunto de forma secuencial: cada clasificador base $h_m$ se centra en lo que fallan los anteriores y la predicción es una suma ponderada $F_M(\mathbf{x})=\sum_{m=1}^{M}\alpha_m h_m(\mathbf{x})$ \citep{freund1997decision,friedman2000additive}. La pregunta que guía el bloque es \emph{qué optimiza realmente el boosting y por qué generaliza}.
+
+\subsubsection{¿Cómo se convierte un aprendiz débil en uno fuerte?}\label{sec:b3-adaboost}
+
+Un aprendiz es débil si su error ponderado no supera $\frac12-\delta$ para algún $\delta>0$ (la \emph{ventaja} sobre el azar). Los algoritmos previos exigían conocer $\delta$; AdaBoost \citep{freund1997decision} es \emph{adaptativo}. En cada ronda ajusta $h_m$ con los pesos $w_i^{(m)}$ (inicialmente $1/N$), mide su error ponderado $\varepsilon_m$ y actualiza
+\begin{equation}\label{eq:b3-adaboost}
+\alpha_m=\frac12\ln\frac{1-\varepsilon_m}{\varepsilon_m},\qquad
+w_i^{(m+1)}=\frac{w_i^{(m)}\,e^{-\alpha_m y_i h_m(\mathbf{x}_i)}}{Z_m},
+\end{equation}
+con $y\in\{-1,+1\}$ y $Z_m=2\sqrt{\varepsilon_m(1-\varepsilon_m)}$ el normalizador. $\alpha_m$ no es un hiperparámetro: es el valor que minimiza $Z_m$ \citep{schapire1999improved}, y con él los ejemplos fallados pasan a acumular exactamente la mitad del peso. El error de entrenamiento de $H=\operatorname{sign}(F_M)$ queda acotado por $\prod_m Z_m\le\exp\big(-2\sum_m\delta_m^2\big)$, con $\delta_m=\frac12-\varepsilon_m$: decrece exponencialmente con $M$ usando la ventaja de cada ronda, no la peor.
+
+\paragraph{¿Por qué no sobreajusta? El debate de los márgenes.} La teoría VC predecía sobreajuste al crecer $M$. Sin embargo, en \emph{letter} con árboles C4.5 el error de test baja del 8,4\,\% en la ronda 5 al 3,1\,\% en la 1000, con error de entrenamiento nulo (C4.5 solo: 13,8\,\%; \emph{bagging}: 6,6\,\%) \citep{schapire1998boosting}. Los autores lo explican con el \emph{margen} $y_if(\mathbf{x}_i)$, donde $f=F_M/\sum_m\alpha_m\in[-1,1]$:
+\begin{equation}\label{eq:b3-margen}
+P_{\mathcal{D}}\big[yf(\mathbf{x})\le0\big]\;\le\;P_{D}\big[yf(\mathbf{x})\le\theta\big]+O\!\left(\sqrt{\frac{d\log^2(N/d)}{N\theta^2}}\right),
+\end{equation}
+siendo $d$ la dimensión VC del clasificador base y $\theta>0$ un umbral libre. La cota \emph{no depende de $M$}, vale para cualquier voto (también el del \emph{bagging}) y AdaBoost sigue agrandando los márgenes tras anular el error. En \emph{ringnorm} con \emph{stumps} (árboles de un corte) el error baja del 40,6\,\% al 12,2\,\% mientras la varianza \emph{sube}: frente al \emph{bagging} de la Sección~\ref{sec:b1}, el boosting reduce sobre todo sesgo. El debate sigue abierto. Los autores admiten que la cota es cuantitativamente pesimista y que maximizar directamente el margen mínimo (Breiman; Grove y Schuurmans) empeoró el test más veces de las que lo mejoró: importa la distribución de márgenes, no su mínimo. Y AdaBoost sí sobreajusta: con error de Bayes del 25\,\%, Real AdaBoost con \emph{stumps} empeora tras unas 50 rondas \citep{friedman2000additive}. Ni los márgenes ni la visión estadística explican del todo cuándo resiste y cuándo no.
+
+\subsubsection{¿Qué optimiza el boosting?}\label{sec:b3-estadistica}
+
+\citet{friedman2000additive} reinterpretan AdaBoost como un \emph{modelo aditivo por etapas} (\emph{forward stagewise}): cada ronda añade el término que más reduce $E\big[e^{-yF(\mathbf{x})}\big]$ sin reajustar los anteriores, y \eqref{eq:b3-adaboost} es el paso óptimo para esa pérdida exponencial. Su minimizador poblacional,
+\begin{equation}\label{eq:b3-logodds}
+F^*(\mathbf{x})=\frac12\log\frac{P(y=1\mid\mathbf{x})}{P(y=-1\mid\mathbf{x})},
+\end{equation}
+es la mitad del logaritmo del cociente de probabilidades (\emph{log-odds}), el mismo que el de la verosimilitud logística; de ahí $P(y=1\mid\mathbf{x})=1/(1+e^{-2F(\mathbf{x})})$. Esta lectura da lugar a Real y Gentle AdaBoost y a LogitBoost, que da pasos de Newton sobre la log-verosimilitud binomial por mínimos cuadrados ponderados, como el IRLS de la regresión logística. Es el origen del segundo orden que popularizaría XGBoost, y LogitBoost reaparece en los árboles de modelos logísticos (LMT) de la Sección~\ref{sec:b4}, que lo usan para ajustar las regresiones de las hojas \citep{landwehr2005lmt}. En un problema de esferas anidadas en dimensión 10 el \emph{bagging} de \emph{stumps} no mejora (error $\approx0{,}4$) mientras Real AdaBoost lo reduce mucho: el boosting corrige un clasificador base sesgado y el \emph{bagging} no.
+\paragraph{Multiclase.} Con $K$ clases, exigir $\varepsilon_m<\frac12$ (AdaBoost.M1) es pedir mucho más que superar al azar, y el algoritmo se atasca. SAMME \citep{hastie2009multiclass} minimiza por etapas una pérdida exponencial multiclase consistente de Fisher y obtiene
+\begin{equation}\label{eq:b3-samme}
+\alpha_m=\log\frac{1-\varepsilon_m}{\varepsilon_m}+\log(K-1),
+\end{equation}
+positivo en cuanto el acierto supera $1/K$; con $K=2$ se recupera AdaBoost. El término $\log(K-1)$ no es un parche: sale del paso óptimo. En \emph{waveform} baja el error de un árbol CART del 28,4\,\% al 16,6\,\% (AdaBoost.MH \citep{schapire1999improved}: 17,0\,\%) y en \emph{vowel} del 51,5\,\% de MH al 43,3\,\%.
+
+\paragraph{\emph{Gradient boosting}.} \citet{friedman2001greedy} generaliza el esquema a cualquier pérdida derivable $L$ como descenso por gradiente en el espacio de funciones: ajusta por mínimos cuadrados un árbol de $J$ hojas $\{R_{jm}\}$ a los pseudo-residuos y fija el valor $c_{jm}$ de cada hoja con la pérdida real,
+\begin{equation}\label{eq:b3-gb}
+\tilde y_i=-\left[\frac{\partial L(y_i,F(\mathbf{x}_i))}{\partial F(\mathbf{x}_i)}\right]_{F=F_{m-1}},\qquad
+F_m(\mathbf{x})=F_{m-1}(\mathbf{x})+\nu\sum_{j=1}^{J}c_{jm}\,\mathbb{1}(\mathbf{x}\in R_{jm}).
+\end{equation}
+Con pérdida cuadrática $\tilde y_i$ es el residuo; la absoluta o la de Huber dan versiones robustas, y AdaBoost es el caso exponencial con $\nu=1$. La tasa $\nu$ (\emph{shrinkage}) resulta decisiva: con $\nu=1$ el mejor error (0,48) llega en 15 iteraciones y con $\nu=0{,}06$ baja a 0,32 en 326; de ahí la receta $\nu\le0{,}1$, $M$ grande, parada temprana y $J\approx6$. En 100 problemas de 5 clases su versión multinomial gana en 78, pero con la misma $\nu=0{,}1$ las diferencias con LogitBoost y AdaBoost.MH casi desaparecen: pesa más la tasa que el algoritmo. El \emph{stochastic gradient boosting} \citep{friedman2002stochastic} ajusta cada árbol con una submuestra sin reemplazo de fracción $f$ (óptimo $\approx0{,}4$--$0{,}6$ en regresión, sin valor universal): árboles peores pero menos correlados, un híbrido de boosting y \emph{bagging}.
+
+\subsubsection{Implementaciones modernas: ¿qué cambia realmente?}\label{sec:b3-gbdt}
+
+Los GBDT (\emph{gradient boosted decision trees}) actuales comparten el principio de Friedman y difieren en cómo calculan el paso, cuántos datos miran y qué sesgo corrigen. XGBoost \citep{chen2016xgboost} usa un desarrollo de Taylor de segundo orden con un objetivo regularizado. Sean $g_i$ y $k_i$ la primera y segunda derivada de $L$ respecto a la predicción actual, $G_j$ y $K_j$ sus sumas en la hoja $j$, $v_j$ el valor de la hoja, y $\gamma,\lambda$ con el significado de XGBoost (coste por hoja y penalización $\ell_2$):
+\begin{equation}\label{eq:b3-xgb}
+\Omega=\gamma J+\frac12\lambda\sum_{j=1}^{J}v_j^2,\qquad v_j^*=-\frac{G_j}{K_j+\lambda},
+\end{equation}
+un paso de Newton regularizado por hoja. La ganancia de un corte resta $\gamma$ (prepoda), y con $\gamma=\lambda=0$ se recupera el GBM. El segundo orden no es nuevo (viene de LogitBoost); lo decisivo es el sistema: cortes por cuantiles ponderados por $k_i$, dirección por defecto aprendida para los ausentes y submuestreo de columnas tomado de los bosques aleatorios. En Higgs-1M tarda 0,684\,s por árbol frente a 28,51\,s de scikit-learn, con el mismo AUC (0,8304 frente a 0,8302).
+
+LightGBM \citep{ke2017lightgbm} no cambia la pérdida, sino cuántos datos mira. Sobre histogramas, GOSS (\emph{gradient-based one-side sampling}) conserva la fracción $a$ de ejemplos con mayor $|g_i|$ y sortea una fracción $b$ del resto, reescalada por $(1-a)/b$: el gradiente hace el papel de los pesos de AdaBoost. EFB (\emph{exclusive feature bundling}) fusiona variables dispersas mutuamente excluyentes. Acelera entre 1,6 y 21 veces con precisión equivalente (AUC 0,6093 frente a 0,6070 de XGBoost en Allstate), pero no dice cómo elegir $a$ y $b$.
+
+CatBoost \citep{prokhorenkova2018catboost} ataca un problema estadístico: al calcular gradientes y codificar categóricas con las mismas etiquetas que se evalúan después, las predicciones de entrenamiento se desplazan respecto a las de test (\emph{prediction shift}), con un sesgo proporcional a $1/N$ en un caso simplificado. Su \emph{ordered boosting} usa, para cada ejemplo, solo los anteriores en una permutación aleatoria; el submuestreo de Friedman solo alivia el sesgo. Logra mejor \emph{logloss} que XGBoost y LightGBM en sus 9 conjuntos, sobre todo en los pequeños, con un modo ordenado unas 1,7 veces más lento.
+
+NGBoost \citep{duan2020ngboost} predice los parámetros $\theta$ de una distribución, con un árbol por parámetro y el gradiente natural $\mathcal{I}_S(\theta)^{-1}\nabla_\theta S$ ($S$, regla de puntuación propia; $\mathcal{I}_S$, información de Fisher). En Boston, el gradiente natural da una NLL de 2,43 frente a 3,57 con Newton: el segundo orden de XGBoost no es la geometría adecuada entre distribuciones. Solo se evaluó en regresión.
+
+\paragraph{¿Qué dicen las comparativas?} Depende del protocolo. \citet{bentejac2021comparative}, en 28 conjuntos UCI con ajuste por rejilla, sitúan a CatBoost primero en rango medio, pero solo es significativamente mejor que XGBoost y LightGBM por defecto; CatBoost ordenado es 52 veces más lento que XGBoost. Los bosques aleatorios rinden igual por defecto que ajustados, mientras que el boosting necesita un ajuste que supone más del 99,9\,\% del coste. \citet{gonzalez2020practical}, con 14 metaclasificadores en 76 conjuntos, como mucho 100 árboles y valores por defecto, ponen a XGBoost primero sin diferencias críticas y a CatBoost como el peor boosting; ajustar mejora siempre, pero solo entre 0,7 y 2,4 puntos de \emph{accuracy}. La discrepancia sobre CatBoost es de protocolo, como con el bosque de rotación (Sección~\ref{sec:b2}).
+
+\subsubsection{Límites y escenarios: ¿sigue ganando el boosting?}\label{sec:b3-limites}
+
+\paragraph{Ruido de etiqueta y calibración.} ¿Corregiría el ruido una pérdida logística? \citet{long2010random} demuestran que no: para toda función potencial convexa de los márgenes (AdaBoost, LogitBoost, MadaBoost) y todo nivel positivo de ruido aleatorio de clase, ni el minimizador, ni la parada temprana ni la regularización $\ell_1$ lo toleran; con ruido 0,1, el error de entrenamiento es del 33\,\% en AdaBoost y del 30\,\% en LogitBoost. Es un peor caso con un clasificador base pobre, pero implica que ningún GBDT con pérdida convexa es robusto por diseño; las pérdidas no convexas como la de RBoost \citep{miao2016rboost} lo intentan a costa de perder garantías de optimización. Además, los métodos que maximizan el margen empujan las probabilidades hacia el centro (diagramas de fiabilidad en forma de S); tras calibrar con Platt o regresión isotónica, los árboles con boosting pasan a ser los mejores \citep{niculescu2005predicting}, aunque el artículo no precisa la variante y no puede extrapolarse sin más a los GBDT actuales.
+
+\paragraph{Desbalanceo, flujos y datos distribuidos.} RUSBoost \citep{seiffert2010rusboost} submuestrea la clase mayoritaria en cada ronda y calcula los pesos sobre todo el conjunto: en 15 conjuntos iguala a SMOTEBoost (AUC 0,8704 frente a 0,8674) y supera a AdaBoost (0,8394) siendo más simple; \citet{galar2012review} lo recomiendan por coste. En flujos con deriva de concepto, SGBT \citep{gunasekara2024gradient} adapta el objetivo de XGBoost a árboles incrementales y sustituye árboles al detectar deriva en lugar de reiniciar; con una precisión binaria media del 86,61\,\% supera a los conjuntos tipo \emph{bagging} ARF (85,07\,\%) y SRP (85,89\,\%), aunque no evalúa deriva recurrente. En aprendizaje federado, SimFL \citep{li2020practical} comparte sumas de gradientes de ejemplos similares entre organizaciones: en SUSY logra un 23,3\,\% de error frente al 21,38\,\% centralizado y el 25,4--32,8\,\% de cada parte aislada, con una privacidad más débil que la criptográfica.
+
+\paragraph{¿Boosting o aprendizaje profundo en datos tabulares?} \citet{grinsztajn2022why}, en 45 conjuntos y con cualquier presupuesto de ajuste, confirman la ventaja de los árboles y la atribuyen a funciones objetivo irregulares, abundancia de variables poco informativas y variables con significado propio (una rotación aleatoria invierte el orden). \citet{shwartzziv2022tabular} muestran que cada red tabular empeora fuera de los conjuntos de su artículo (XGBoost gana en 8 de 11) y que lo mejor es combinar redes y XGBoost, idea de \emph{stacking} que retoma la Sección~\ref{sec:b4}; \citet{borisov2024deep}, con los GBDT ganando en 4 de 5 conjuntos, ven el aprendizaje profundo tabular estancado. \citet{mcelfresh2023neural} matizan: en 176 conjuntos ningún algoritmo domina (rangos medios: CatBoost 5,50, TabPFN 5,89, XGBoost 6,87, LightGBM 8,46), y en un tercio de ellos ajustar ligeramente CatBoost importa más que elegir familia. TabPFN \citep{hollmann2025accurate}, un \emph{transformer} preentrenado con conjuntos sintéticos que predice en contexto sin reentrenar, alcanza un AUC normalizado de 0,939 por defecto frente a 0,822 de CatBoost ajustado durante 4 horas, pero solo hasta 10\,000 ejemplos y 500 variables; por encima, sus autores recomiendan los GBDT.
+
+\begin{table}[t]
+\centering
+\caption{Comparativa de los métodos de \emph{boosting} revisados.}
+\label{tab:b3-comparativa}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l X X X@{}}
+\toprule
+Método & Referencia & Idea clave & Aportación & Limitación \\
+\midrule
+AdaBoost & \citet{freund1997decision} & Repondera ejemplos; $\alpha_m$ cerrado & Error de entrenamiento $\to0$ sin conocer $\delta$ & Sensible al ruido; mal calibrado \\
+Márgenes & \citet{schapire1998boosting} & Cota sin $M$ & Explica la mejora con error de entrenamiento nulo & Cota pesimista \\
+LogitBoost & \citet{friedman2000additive} & Newton sobre la verosimilitud & Probabilidades; base de LMT & No explica la resistencia al sobreajuste \\
+SAMME & \citet{hastie2009multiclass} & $+\log(K-1)$ & Basta acierto $>1/K$ & Similar a AdaBoost.MH \\
+GBM / SGB & \citet{friedman2001greedy,friedman2002stochastic} & Árbol a pseudo-residuos; $\nu$; submuestreo & Cualquier pérdida derivable & Sin teoría de $\nu$ ni $f$; requiere ajuste \\
+XGBoost & \citet{chen2016xgboost} & Segundo orden y $\Omega$ & Escalabilidad; ausentes & \emph{Prediction shift} \\
+LightGBM & \citet{ke2017lightgbm} & GOSS y EFB & 1,6--21 veces más rápido & Elección de $a,b$ \\
+CatBoost & \citet{prokhorenkova2018catboost} & \emph{Ordered boosting} & Sin \emph{prediction shift}; categóricas & Lento; malo por defecto \\
+NGBoost & \citet{duan2020ngboost} & Gradiente natural & Distribución predictiva & Solo regresión \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La Tabla~\ref{tab:b3-comparativa} resume la evolución. \textbf{Mayor desafío}: conciliar la precisión del boosting con su fiabilidad, pues ninguna pérdida convexa tolera el ruido de etiqueta, las probabilidades exigen calibración posterior y el rendimiento depende de un ajuste costoso, sin una teoría que explique del todo su generalización. Quedan abiertas tres líneas: pérdidas robustas al ruido con garantías de optimización; incertidumbre y calibración nativas en los GBDT de clasificación; y la frontera con modelos preentrenados como TabPFN por encima de 10\,000 ejemplos, incluida su hibridación con GBDT mediante \emph{stacking} (Sección~\ref{sec:b4}).
