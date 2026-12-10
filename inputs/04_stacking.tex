@@ -1,0 +1,138 @@
+\newpage
+
+\section{\emph{Stacking}, \emph{cascading} y clasificadores h\'{\i}bridos}
+\label{sec:stacking}
+
+\subsection{Introducci\'on y fundamentos}
+
+En \emph{bagging}, \emph{random forest} y \emph{boosting}, las salidas de los miembros se agregan mediante una regla fijada de antemano. El voto trata a todos los miembros por igual, y en \emph{boosting} cada coeficiente depende del error ponderado de su ronda, pero no del ejemplo que se clasifica. Los m\'etodos de esta secci\'on relajan esa restricci\'on de dos formas. En la primera, la regla de combinaci\'on se estima a partir de los datos. En la segunda, la contribuci\'on de cada modelo var\'{\i}a con la regi\'on del espacio de entrada en la que cae la observaci\'on.
+
+Se distinguen tres esquemas. En el \emph{stacking}, un metamodelo se ajusta sobre las predicciones de los modelos base. En el \emph{cascading}, los modelos se encadenan y cada uno incorpora la salida del anterior. En los clasificadores h\'{\i}bridos, la selecci\'on din\'amica y el \emph{mixture of experts}, el espacio de entrada se parte y en cada regi\'on interviene un modelo o un subconjunto distinto. En lo que sigue, $D=\{(x_i,y_i)\}_{i=1}^N$ denota el conjunto de entrenamiento, $K$ el n\'umero de clases, $h_1,\dots,h_M$ los modelos base y $P_m(c\mid x)$ la probabilidad que el modelo $m$ asigna a la clase $c$.
+
+\subsection{\emph{Stacking}}
+
+\subsubsection{Generalizaci\'on apilada}
+
+\cite{wolpert1992} propuso la \emph{stacked generalization}, en la que un segundo modelo aprende a combinar las predicciones de los modelos base. La descripci\'on que sigue se basa en \cite{ting-witten1999} y \cite{dzeroski-zenko2004}, ya que el art\'{\i}culo original no se ha consultado. El nivel 0 est\'a formado por los datos y los $M$ modelos base, y el nivel 1, por sus predicciones y el metamodelo $\tilde h$. Las predicciones de nivel 1 no pueden obtenerse sobre los mismos ejemplos con los que se ajust\'o cada modelo base, porque en ese caso el metamodelo favorecer\'{\i}a al modelo que m\'as se ajusta al ruido de la muestra. Por ello, $D$ se divide en $V$ pliegues $D_1,\dots,D_V$, se ajusta $h_m^{(-v)}$ sin el pliegue $v$ y se predicen con \'el los ejemplos de ese pliegue:
+\[
+  D^{\mathrm{CV}}=\{(z_{1i},\dots,z_{Mi},y_i)\}_{i=1}^{N},\qquad z_{mi}=h_m^{(-v)}(x_i)\ \ \mathrm{si}\ x_i\in D_v .
+\]
+El metamodelo se ajusta sobre $D^{\mathrm{CV}}$ y los modelos base se reentrenan despu\'es con todo $D$, de modo que la predicci\'on es $H(x)=\tilde h(h_1(x),\dots,h_M(x))$. El procedimiento exige $M(V+1)$ ajustes de modelos base adem\'as del metamodelo. Seg\'un \cite{ting-witten1999}, la elecci\'on de los atributos de nivel 1 y del metamodelo qued\'o abierta en la propuesta original, que la calific\'o de \emph{black art}.
+
+\subsubsection{Atributos de nivel 1 y metamodelo}
+
+\cite{ting-witten1999} estudian esa elecci\'on en clasificaci\'on. El \emph{stacking} supera a sus modelos base cuando el nivel 1 recibe las probabilidades de clase, que conservan la confianza de cada predicci\'on, y el metamodelo es una regresi\'on lineal de respuesta m\'ultiple (MLR):
+\[
+  LR_c(x)=\sum_{m=1}^{M}\alpha_{mc}\,P_m(c\mid x),\qquad H(x)=\arg\max_c LR_c(x).
+\]
+Para cada clase $c$, los coeficientes $\alpha_{mc}\ge 0$ se estiman por m\'{\i}nimos cuadrados no negativos sobre las probabilidades \emph{out-of-fold}, con respuesta igual a uno si el ejemplo pertenece a $c$ y cero en otro caso. La restricci\'on de signo no mejora la precisi\'on, pero permite interpretar los coeficientes como la confianza en cada modelo. Con $V=10$ y C4.5, naive Bayes y 3-NN como modelos base, el \emph{stacking} con probabilidades y MLR supera a la selecci\'on del mejor modelo por validaci\'on cruzada en 9 de 10 conjuntos y empata en el restante, aunque queda por detr\'as de \emph{bagging} en los conjuntos peque\~nos. Como metamodelo, C4.5 representa interacciones entre salidas que no aportan a la combinaci\'on, y naive Bayes supone independientes unas salidas que est\'an correlacionadas.
+
+\subsubsection{Comparaci\'on con la selecci\'on del mejor modelo}
+
+\cite{dzeroski-zenko2004} sostienen que, con pocos modelos base heterog\'eneos, la referencia adecuada no es el voto sino \emph{SelectBest}, que conserva el modelo con menor error en validaci\'on cruzada. En 30 conjuntos UCI y con 3 modelos base, los \emph{stacking} con metamodelo lineal reducen el error respecto al voto entre un 15 y un 20\,\% en promedio relativo, mientras que respecto a \emph{SelectBest} la variaci\'on se sit\'ua entre $-2$ y $3$\,\%; con 7 modelos base no lo superan. A\~nadir como atributos medidas de la seguridad de cada modelo, como la entrop\'{\i}a de sus probabilidades (SMLRE), no produce una mejora clara, ya que el n\'umero de atributos crece como $M(2K+1)$. SMM5 sustituye cada regresi\'on $LR_c$ por un \'arbol de modelos con una regresi\'on lineal en cada hoja y reduce el error de \emph{SelectBest} en un 12,93\,\% con 3 modelos base y en un 11,66\,\% con 7. Al ser lineal a trozos, el metamodelo puede ponderar a los modelos base de forma distinta en cada regi\'on del espacio de nivel 1.
+
+\subsubsection{Garant\'{\i}as te\'oricas}
+
+\cite{vanderlaan2007} conservan el esquema en el \emph{super learner} y lo acompa\~nan de una desigualdad or\'aculo. El riesgo de la combinaci\'on elegida por validaci\'on cruzada queda acotado por $(1+\delta)$ veces el de la mejor combinaci\'on de la familia considerada, la que elegir\'{\i}a un or\'aculo que conociera la distribuci\'on, m\'as un t\'ermino que tiende a cero al crecer $N$. Ese t\'ermino crece con el logaritmo del n\'umero de candidatos, por lo que ampliar la biblioteca apenas debilita la cota. Si la familia contiene la elecci\'on de cada candidato aislado, el \emph{super learner} es asint\'oticamente al menos tan bueno como el mejor de ellos, lo que es coherente con las observaciones de \cite{dzeroski-zenko2004}. En las simulaciones de regresi\'on del art\'{\i}culo, el error relativo pasa de 0,43 con el mejor candidato a 0,22, y en ning\'un caso es mayor que el del mejor candidato. La garant\'{\i}a es asint\'otica y no se pronuncia sobre muestras peque\~nas. Adem\'as, la colinealidad entre las predicciones hace inestables los coeficientes, que dejan de indicar qu\'e candidato es mejor.
+
+\subsection{\emph{Cascading}}
+
+\subsubsection{\emph{Cascade generalization}}
+
+\cite{gama-brazdil2000} encadenan los modelos de forma que cada nivel recibe los atributos originales junto con las probabilidades de clase del nivel anterior. Sea $\Phi$ el operador que a\~nade a cada ejemplo el vector de probabilidades $p_{h}(x)$ de un modelo $h$. La cascada ``$h_2$ despu\'es de $h_1$'' ajusta $h_2$ sobre
+\[
+  \Phi(D,h_1)=\{([x_i,\ p_{h_1}(x_i)],\ y_i)\}_{i=1}^{N}.
+\]
+Frente al \emph{stacking}, la cascada conserva los atributos originales, es secuencial y no emplea validaci\'on cruzada. Las columnas a\~nadidas proceden de un modelo ajustado sobre los mismos ejemplos y son, por tanto, optimistas, pero el coste se reduce al menos a un tercio. Los autores recomiendan situar en los primeros niveles modelos de baja varianza, como naive Bayes o el discriminante lineal, y en el \'ultimo uno de bajo sesgo, como un \'arbol. En 26 conjuntos UCI, el error medio de C4.5 pasa del 15,98\,\% al 13,44\,\% cuando recibe las probabilidades de naive Bayes. Las mejores cascadas, con tres modelos, alcanzan un 13,09\,\% y no difieren significativamente del \emph{stacking} (13,87\,\%), y la descomposici\'on atribuye la mejora sobre todo a la reducci\'on del sesgo.
+
+La l\'{\i}nea apenas ha tenido continuaci\'on con esa denominaci\'on, pero su construcci\'on reaparece en el \emph{deep forest} de \cite{zhou-feng2019}. Cada nivel de esta cascada de bosques recibe los atributos originales y los vectores de clase del nivel anterior, que en este caso se obtienen por validaci\'on cruzada. El m\'etodo alcanza un 99,26\,\% de acierto en MNIST, pero en CIFAR-10 se queda en un 61,78\,\%, frente al 93,57\,\% de una ResNet, y la comparaci\'on no incluye contrastes estad\'{\i}sticos.
+
+\subsubsection{Cascadas por eficiencia}
+
+El t\'ermino designa tambi\'en una familia con un objetivo distinto, que es reducir el coste de inferencia. En la cascada atencional de \cite{viola-jones2004}, cada etapa es un clasificador AdaBoost que puede descartar una ventana de la imagen, de modo que la mayor\'{\i}a de ventanas abandona la cascada en las primeras etapas. \cite{wang2022} encadenan redes ya entrenadas y detienen la inferencia cuando la confianza supera un umbral elegido en validaci\'on, con lo que igualan la precisi\'on de EfficientNet-B7 con 5,4 veces menos operaciones medias. FrugalGPT \citep{chen2024} aplica el mismo principio a modelos de lenguaje: consulta primero los m\'as baratos y solo avanza al siguiente cuando una funci\'on de puntuaci\'on considera poco fiable la respuesta. En un conjunto de titulares iguala la precisi\'on de GPT-4 con un 98,3\,\% menos de coste. En todos estos casos, la regla de salida depende de que la confianza est\'e bien calibrada \citep{han2022}.
+
+\subsection{Partici\'on del espacio de entrada}
+
+\subsubsection{Clasificadores h\'{\i}bridos}
+
+Un clasificador h\'{\i}brido es un \'unico modelo en el que un \'arbol, de bajo sesgo y alta varianza, parte el espacio, y en cada regi\'on act\'ua un modelo de baja varianza. NBTree \citep{kohavi1996} sit\'ua un naive Bayes en cada hoja y solo divide un nodo si la reducci\'on relativa del error, estimada por validaci\'on cruzada, supera el 5\,\% y el nodo contiene al menos 30 ejemplos. En 28 conjuntos alcanza una precisi\'on media del 84,47\,\%, frente al 81,91\,\% de C4.5 y el 81,69\,\% de naive Bayes. Las \emph{Lazy Bayesian Rules} de \cite{zheng-webb2000} no construyen ning\'un modelo durante el entrenamiento. Para cada ejemplo de test seleccionan una conjunci\'on de sus valores y ajustan un naive Bayes local con los ejemplos que la cumplen, aceptando cada condici\'on solo si reduce de forma significativa el error \emph{leave-one-out}. En 29 conjuntos el error medio es del 17,2\,\%, frente al 17,9\,\% de NBTree y el 18,6\,\% de naive Bayes, a cambio de un coste de clasificaci\'on mucho mayor. Ambos m\'etodos debilitan la hip\'otesis de independencia de naive Bayes partiendo el espacio, en lugar de a\~nadir dependencias entre atributos.
+
+Los \emph{Functional Trees} de \cite{gama2004} admiten modelos lineales en los nodos, en las hojas o en ambos, de forma que las divisiones pueden combinar varios atributos. Los modelos en los nodos reducen sobre todo el sesgo y los de las hojas la varianza, con un error medio del 11,72\,\% frente al 14,58\,\% del \'arbol univariante en 30 conjuntos. Los \emph{Logistic Model Trees} de \cite{landwehr2005} ajustan en cada hoja una regresi\'on log\'{\i}stica mediante LogitBoost \citep{friedman-hastie-tibshirani2000}, y cada nodo hijo reanuda el ajuste de su padre con los ejemplos que recibe. En 36 conjuntos nunca resultan significativamente peores que C4.5, CART o la regresi\'on log\'{\i}stica; en 18 de ellos la poda deja solo la ra\'{\i}z, y frente a AdaBoost con 100 \'arboles obtienen 7 victorias y 9 derrotas.
+
+\subsubsection{Selecci\'on din\'amica}
+
+En la selecci\'on din\'amica, los modelos se ajustan previamente y, para cada ejemplo, se elige el m\'as competente en su regi\'on (DCS, \emph{dynamic classifier selection}) o un subconjunto de ellos (DES, \emph{dynamic ensemble selection}). La regi\'on se define habitualmente por los $k$ vecinos del ejemplo en un conjunto de validaci\'on etiquetado, que conviene separar del de entrenamiento para no sobrestimar la competencia. OLA elige el modelo con m\'as aciertos en esos vecinos, KNORA-E conserva los que los aciertan todos y KNORA-U asigna a cada modelo un voto por vecino acertado. En el metaan\'alisis de \cite{britto2014}, la selecci\'on din\'amica supera al mejor clasificador individual en 467 casos, empata en 45 y queda por detr\'as en 273, con mayor ventaja cuando las clases se solapan localmente y hay suficientes ejemplos por dimensi\'on.
+
+\cite{cruz2018} comparan 18 t\'ecnicas con un protocolo com\'un de 30 conjuntos, 100 perceptrones generados con \emph{bagging} y $k=7$. Ocho de las diez mejores son de tipo DES. La mejor, META-DES.Oracle, alcanza una precisi\'on media del 83,92\,\%, frente al 82,22\,\% de SVM, el 80,78\,\% de \emph{random forest} y el 79,06\,\% del mejor modelo individual. Los autores advierten de que el SVM se ajust\'o y los perceptrones no, y de que el or\'aculo, que acierta siempre que alg\'un miembro acierta, constituye un techo demasiado optimista. META-DES traslada el \emph{stacking} a la selecci\'on, ya que su metamodelo no predice la clase sino si cada miembro ser\'a competente para el ejemplo.
+
+\subsubsection{\emph{Mixture of experts}}
+
+En el \emph{mixture of experts} de \cite{jacobs1991}, los $M$ expertos y una red de puerta se ajustan simult\'aneamente:
+\[
+  P(c\mid x)=\sum_{m=1}^{M} g_m(x)\,P_m(c\mid x),\qquad g_m(x)=\frac{\exp(s_m(x))}{\sum_{l=1}^{M}\exp(s_l(x))}.
+\]
+Con una funci\'on de error de log-verosimilitud, el gradiente de cada experto se pondera por su responsabilidad a posteriori en el ejemplo, que combina el peso asignado por la puerta con el acierto del experto, y los expertos se especializan en regiones distintas. En un problema de reconocimiento de vocales, el modelo iguala la precisi\'on de una red convencional en la mitad de \'epocas (1124 frente a 2209). \cite{yuksel2012} revisan el ajuste mediante EM, las arquitecturas jer\'arquicas, equivalentes a un \'arbol de decisi\'on con divisiones blandas, y el uso de SVM o procesos gaussianos como expertos, y se\~nalan que no existen comparaciones entre los m\'etodos para elegir $M$. A diferencia de la selecci\'on din\'amica, la partici\'on no se estima a partir de los vecinos, sino que se aprende conjuntamente con los expertos.
+
+\subsection{Estado actual y avances recientes}
+
+\subsubsection{\emph{Stacking} en AutoML}
+
+AutoGluon-Tabular \citep{erickson2020} sustituye la b\'usqueda conjunta del algoritmo y sus hiperpar\'ametros por el apilado de modelos con configuraciones fijas. Ajusta seis familias de modelos, obtiene sus predicciones \emph{out-of-fold} mediante \emph{bagging} con $V$ pliegues y las apila en dos capas, en las que cada modelo recibe los atributos originales junto con esas predicciones. La salida final es una media ponderada obtenida por selecci\'on voraz de modelos. En los 39 conjuntos del AutoML Benchmark y con 4 horas de c\'omputo obtiene el mejor rango medio (1,84, frente a 3,13 de H2O), y la ablaci\'on indica que el apilado en varias capas y el \emph{bagging} son los componentes que m\'as contribuyen. El estudio procede de los autores del sistema y no incluye contrastes estad\'{\i}sticos.
+
+\subsubsection{Combinaci\'on de modelos de lenguaje}
+
+Los tres esquemas reaparecen en los modelos de lenguaje. LLM-Blender \citep{jiang2023} parte de que el mejor modelo individual solo ocupa el primer puesto en el 21,22\,\% de los ejemplos, ordena por pares las respuestas de varios modelos y fusiona las mejor valoradas, lo que constituye un \emph{stacking} generativo. FrugalGPT, descrito antes, es una cascada orientada al coste. El \emph{mixture of experts} se emplea como capa dispersa dentro de las propias redes: la puerta activa solo los $k$ expertos de mayor peso \citep{shazeer2017}, lo que reduce la perplejidad un 24\,\% con c\'omputo fijo al pasar de 4 a 4096 expertos. El Switch Transformer \citep{fedus2022} activa un \'unico experto, por lo que su encaminamiento es el an\'alogo profundo de DCS, y el de $k$ expertos, de DES.
+
+\subsubsection{Incertidumbre bajo cambio de distribuci\'on}
+
+Los \emph{deep ensembles} de \cite{lakshminarayanan2017} promedian las probabilidades de $M$ redes ajustadas con distinta inicializaci\'on y con todos los datos, ya que el muestreo \emph{bootstrap} empeor\'o los resultados. En ImageNet, pasar de 1 a 10 redes reduce el error top-1 del 22,17\,\% al 18,68\,\%. \cite{ovadia2019} muestran que, cuando los datos de test proceden de una distribuci\'on distinta, la calibraci\'on se degrada en todos los m\'etodos evaluados, que el \emph{temperature scaling} pierde eficacia al aumentar el desplazamiento y que los \emph{deep ensembles} son los m\'as robustos. El resultado afecta a todos los m\'etodos de la secci\'on, ya que el \emph{stacking}, la selecci\'on din\'amica y las cascadas toman sus decisiones a partir de probabilidades estimadas.
+
+\subsection{Conclusiones y l\'{\i}neas futuras}
+
+\cite{wolpert1992} propuso aprender la combinaci\'on a partir de predicciones \emph{out-of-fold}, y \cite{ting-witten1999} establecieron que funciona con probabilidades y un metamodelo lineal. \cite{dzeroski-zenko2004} mostraron que esa combinaci\'on apenas mejora la selecci\'on del mejor modelo salvo cuando el metamodelo puede variar por regiones, y \cite{vanderlaan2007} garantizaron, con datos suficientes, no quedar por debajo del mejor candidato. La \emph{cascade generalization} de \cite{gama-brazdil2000} apenas tiene continuaci\'on con ese nombre, pero su construcci\'on reaparece en el \emph{deep forest} y en AutoGluon. Los clasificadores h\'{\i}bridos, la selecci\'on din\'amica y el \emph{mixture of experts} parten el espacio de forma dura, por vecindario o mediante una puerta aprendida. La tabla~\ref{tab:stacking-sintesis} compara las decisiones de cada familia.
+
+\begin{table}[!ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \renewcommand{\tablename}{Tabla}
+  \caption{Decisiones de combinaci\'on y alcance en las familias de m\'etodos de la secci\'on.}
+  \label{tab:stacking-sintesis}
+  \vspace{4pt}
+  \begin{tabular}{@{}p{0.18\linewidth}p{0.20\linewidth}p{0.26\linewidth}p{0.31\linewidth}@{}}
+    \hline
+    \raggedright\textbf{M\'etodo y a\~no} &
+    \raggedright\textbf{Decisi\'on aprendida} &
+    \raggedright\textbf{Mecanismo} &
+    \raggedright\textbf{Condici\'on relevante} \tabularnewline
+    \hline
+    \raggedright \emph{Stacking} (1992) &
+    \raggedright Peso de cada modelo base &
+    \raggedright Metamodelo sobre probabilidades \emph{out-of-fold} &
+    \raggedright Con un metamodelo lineal, la mejora sobre el mejor modelo es peque\~na. \tabularnewline
+    \raggedright \emph{Super learner} (2007) &
+    \raggedright Combinaci\'on dentro de una familia &
+    \raggedright Validaci\'on cruzada con desigualdad or\'aculo &
+    \raggedright La garant\'{\i}a es asint\'otica y los coeficientes son inestables. \tabularnewline
+    \raggedright \emph{Cascade generalization} (2000) &
+    \raggedright Informaci\'on que pasa al nivel siguiente &
+    \raggedright Atributos originales y probabilidades del nivel anterior &
+    \raggedright Sin validaci\'on cruzada, los atributos a\~nadidos son optimistas. \tabularnewline
+    \raggedright H\'{\i}bridos (1996--2005) &
+    \raggedright Modelo local de cada regi\'on &
+    \raggedright \'Arbol con modelos sencillos en hojas o nodos &
+    \raggedright Los criterios de parada son heur\'{\i}sticos. \tabularnewline
+    \raggedright Selecci\'on din\'amica (2014--2018) &
+    \raggedright Miembros que responden a cada ejemplo &
+    \raggedright Competencia en los vecinos del ejemplo &
+    \raggedright La vecindad pierde fiabilidad en alta dimensi\'on. \tabularnewline
+    \raggedright \emph{Mixture of experts} (1991) &
+    \raggedright Peso de cada experto en cada ejemplo &
+    \raggedright Puerta ajustada junto con los expertos &
+    \raggedright No hay un criterio comparado para elegir $M$. \tabularnewline
+    \hline
+  \end{tabular}
+\end{table}
+
+Todos estos m\'etodos deciden, para cada ejemplo o regi\'on, qu\'e modelos intervienen y con qu\'e peso a partir de probabilidades estimadas, cuya calibraci\'on se degrada cuando cambia la distribuci\'on de los datos \citep{ovadia2019}. Quedan abiertas tres l\'{\i}neas: reglas de salida con garant\'{\i}as para las cascadas por eficiencia \citep{han2022}, conjuntos de modelos dise\~nados para la selecci\'on din\'amica junto con la elecci\'on autom\'atica del n\'umero de expertos \citep{cruz2018,yuksel2012}, y una teor\'{\i}a del \emph{stacking} multicapa que describa su comportamiento con muestras peque\~nas, donde la garant\'{\i}a del \emph{super learner} no aplica.
