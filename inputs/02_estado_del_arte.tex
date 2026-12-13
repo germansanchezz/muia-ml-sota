@@ -1,7 +1,457 @@
+% Bloque 1: Fundamentos y Bagging
+\clearpage
 \section{Estado del arte}
 
-Describir lo que han hecho otros, citando sus trabajos. Hay diferentes formatos dependiendo del tipo de trabajo: un art�culo como \cite{uncu2007}, un libro como \cite{hosmer-lemeshow2000}, un cap�tulo de libro como \cite{wold75} o unas actas de congreso (\cite{shakhnarovich2001icml}). 
+\subsection{Fundamentos y Bagging}
 
-    \subsection{M�s espec�fico}
+\subsubsection{Fundamentos del \textit{Ensemble Learning}}
 
-Quiz� hagan falta subsecciones.
+El aprendizaje conjunto (\emph{ensemble learning}) combina las predicciones
+de varios modelos base. Su utilidad depende de la precisión de cada modelo
+y de la frecuencia con que se equivocan en los mismos casos. Por ejemplo,
+si dos árboles de regresión sobrestiman una respuesta en la misma cantidad,
+el promedio conserva ese error. Si uno la sobrestima y el otro la subestima
+en igual medida, los errores se compensan \citep{fan2025,wood2023}.
+
+Las familias de métodos se distinguen por cómo generan los modelos y cómo
+combinan sus salidas. En el \emph{bagging}, cada modelo se ajusta por
+separado sobre una muestra de los datos y todos tienen el mismo peso en
+la predicción final. En el \emph{boosting}, los errores de los modelos
+anteriores orientan el siguiente ajuste. En el \emph{stacking}, un
+metamodelo aprende a combinar las predicciones de los modelos base
+\citep{fan2025}.
+
+Para generar diversidad se pueden variar las observaciones, las
+características, la inicialización o incluso el algoritmo de aprendizaje
+\citep[sección~2.4]{fan2025}. El \emph{bagging} permite estudiar por
+separado el efecto del remuestreo al mantener fijo el algoritmo base.
+
+\subsubsection{Origen y formulación de Bagging}
+
+\citet{breiman1996} introdujo el \emph{bootstrap aggregating}
+(\emph{bagging}) para estabilizar predictores sensibles a cambios en
+la muestra de entrenamiento. En un árbol de decisión, por ejemplo, retirar
+unas pocas observaciones puede cambiar la división de la raíz y, con ella,
+las ramas que determinan las predicciones de muchos casos.
+
+Sea $\mathcal D=(z_1,\ldots,z_n)$ el conjunto de entrenamiento, con
+$z_i=(x_i,y_i)$, y sea $\mathcal A$ el algoritmo base. Para cada una de
+las $B$ réplicas se extraen con reemplazamiento $n$ índices independientes
+y uniformes en $\{1,\ldots,n\}$. Si $I_{bj}$ es el índice de la extracción
+$j$ en la réplica $b$, podemos escribir, siguiendo a
+\citet[secciones~2 y~3.1]{soloff2024},
+\[
+  \mathcal D_b^*=(z_{I_{b1}},\ldots,z_{I_{bn}}),
+  \qquad f_b=\mathcal A(\mathcal D_b^*),\qquad b=1,\ldots,B.
+\]
+En regresión se promedian las predicciones. En clasificación se elige
+la clase de $\mathcal C$ que recibe más votos, con una regla prefijada
+para los empates. Las dos reglas se expresan como
+\[
+  \hat f_B(x)=\frac{1}{B}\sum_{b=1}^B f_b(x),
+  \qquad
+  \hat c_B(x)=\operatorname*{arg\,max}_{c\in\mathcal C}
+      \sum_{b=1}^B \mathbf{1}\{f_b(x)=c\}.
+\]
+Cada extracción omite una observación dada con probabilidad $1-1/n$.
+Por independencia, la probabilidad de que aparezca al menos una vez en
+la réplica es $p=1-(1-1/n)^n$. Así, aunque cada réplica contiene $n$
+elementos, la fracción esperada de observaciones originales distintas
+que incluye tiende a $1-e^{-1}\approx 0{,}632$
+\citep[tabla~1]{soloff2024}.
+
+En el \emph{subbagging} se extraen $m<n$ observaciones sin reemplazamiento.
+En este caso la probabilidad de inclusión es $m/n$ y cada réplica contiene
+exactamente $m$ observaciones distintas. Ambas estrategias permiten variar
+la influencia de cada dato en el ajuste \citep[secciones~3 y~7.3]{soloff2024}.
+
+En los experimentos de \citet{breiman1996}, el error de clasificación
+disminuyó entre un 6\,\% y un 77\,\% y el error cuadrático medio de
+regresión entre un 21\,\% y un 46\,\% en términos relativos. Las mejoras
+dependieron de la inestabilidad del predictor base. Cuando los cambios
+en la muestra apenas alteraban sus predicciones, el rendimiento podía
+incluso empeorar ligeramente.
+
+\subsubsection{Descomposición del error y diversidad}
+
+Para un punto de prueba fijo $(x,y)$, sean $f_b=f_b(x)$ y $\bar f=\hat f_B(x)$.
+Siguiendo a \citet{wood2023}, al desarrollar los cuadrados y usar que
+$\sum_b(f_b-\bar f)=0$, se obtiene
+\[
+  (y-\bar f)^2=\frac{1}{B}\sum_{b=1}^B(y-f_b)^2
+  -\frac{1}{B}\sum_{b=1}^B(f_b-\bar f)^2.
+\]
+El último término mide la diversidad de las predicciones. La identidad
+garantiza que el error cuadrático del promedio es, como máximo, el error
+medio de los miembros. Superar al mejor de ellos exige que esa diversidad
+compense la diferencia entre el error medio y el del mejor predictor.
+
+Por ejemplo, si $y=10$ y las predicciones son $9$ y $15$, el error
+cuadrático medio es $(1+25)/2=13$. El promedio, $12$, tiene un error
+de $13-9=4$, superior al del primer modelo. Si el segundo predijera $11$,
+la diversidad bajaría de $9$ a $1$ y el promedio acertaría exactamente.
+
+Para pasar del error observado al riesgo esperado en $x$, se promedia
+sobre las muestras de entrenamiento, los remuestreos y una nueva
+respuesta $Y$ independiente del entrenamiento dado $X=x$. Si
+$\mu(x)=\mathbb{E}[Y\mid X=x]$, la descomposición para la pérdida
+cuadrática \citep[teorema~5]{wood2023} es
+\begin{equation}
+  \label{eq:bagging-diversidad}
+  \begin{aligned}
+    \mathbb{E}[(Y-\bar f)^2\mid X=x]
+    & = \operatorname{Var}(Y\mid X=x)
+      +\frac{1}{B}\sum_{b=1}^B (\mathbb{E}[f_b]-\mu(x))^2 \\
+    & \quad +\frac{1}{B}\sum_{b=1}^B \operatorname{Var}(f_b)
+      -\mathbb{E}\!\left[\frac{1}{B}\sum_{b=1}^B (f_b-\bar f)^2\right].
+  \end{aligned}
+\end{equation}
+La ecuación~\eqref{eq:bagging-diversidad} se puede expresar en palabras como
+\[
+  \begin{aligned}
+    \text{Riesgo esperado}={}&\text{Ruido irreducible}\\
+                             &+\text{Sesgo medio}\\
+                             &+\text{Varianza media}\\
+                             &-\text{Diversidad}.
+  \end{aligned}
+\]
+Aquí, el sesgo medio es el promedio de los sesgos al cuadrado de los
+modelos base. La diversidad es la dispersión esperada de sus predicciones
+alrededor de $\bar f$.
+
+En el experimento con \emph{California Housing} (figura~\ref{fig:bagging-diversidad}),
+añadir árboles aumentó la diversidad y redujo el riesgo esperado sin alterar
+el sesgo ni la varianza medios. Sin embargo, si el error medio de los
+modelos base aumenta más que la diversidad, el riesgo del conjunto crece.
+
+\begin{figure}[!hb]
+  \centering
+  \small
+  \renewcommand{\figurename}{Figura}
+  \includegraphics[width=0.68\linewidth]{figures/wood2023-fig5.pdf}
+  \caption{Riesgo esperado (izquierda) y sus componentes (derecha) al añadir
+  árboles de profundidad máxima ocho en \emph{bagging}. Reproducida de
+  \citet[figura~5]{wood2023} (CC~BY~4.0).}
+  \label{fig:bagging-diversidad}
+\end{figure}
+
+\subsubsection{Estabilidad frente a la eliminación de una observación}
+
+Para medir la estabilidad, fijamos una muestra de entrenamiento $\mathcal D$
+y un punto de prueba $x$. Retiramos cada observación $z_i$ por separado
+y volvemos a entrenar el conjunto. ¿En cuántos casos cambia la predicción
+en $x$ más de un umbral $\varepsilon$?
+
+\paragraph{Teorema 8. Estabilidad del promedio exacto.}
+\citet{soloff2024} aíslan el efecto de retirar un dato al promediar sobre
+todos los remuestreos posibles y la aleatoriedad del algoritmo base.
+Comparan el promedio exacto $\hat f_\infty(x)$ con todos los datos y
+el promedio $\hat f_\infty^{(-i)}(x)$ sin $z_i$.
+
+Las predicciones de los modelos base deben pertenecer a $[0,1]$. En
+clasificación, si cada modelo emite un $1$ cuando vota por una clase y un
+$0$ en caso contrario, el promedio es la proporción de votos de esa clase.
+Cerca de un empate, una pequeña variación puede cambiar la clase ganadora.
+
+El remuestreo debe ser simétrico respecto a las permutaciones de los
+índices. Cada observación tiene la misma probabilidad de inclusión
+$p\in(0,1)$ y la inclusión de una no debe aumentar la probabilidad de
+incluir otra. Al retirar $z_i$, se usa la distribución de remuestreo
+original condicionada a omitir $i$. En el \emph{bootstrap} de tamaño $n$,
+se mantienen las $n$ extracciones entre las $n-1$ observaciones restantes.
+
+Para toda muestra de tamaño $n\geq 2$, todo $x$ y todo $\varepsilon>0$,
+la cota simplificada de \citet[ec.~8]{soloff2024} es
+\begin{equation}
+  \label{eq:bagging-estabilidad}
+  \frac{1}{n}\sum_{i=1}^n
+  \mathbf{1}\!\left\{
+    |\hat f_\infty(x)-\hat f_\infty^{(-i)}(x)|>\varepsilon
+  \right\}
+  \leq \frac{p}{4(n-1)(1-p)\,\varepsilon^2}.
+\end{equation}
+En la suma, $i$ recorre las $n$ observaciones. Sea $I$ un índice elegido
+uniformemente al azar entre $1$ y $n$. Si $I=i$, retiramos $z_i$.
+El lado izquierdo es la probabilidad de que al retirar $z_I$ la
+predicción cambie en más de $\varepsilon$.
+Si esta probabilidad es como máximo $\delta$ para toda muestra $\mathcal D$
+y todo punto $x$, el algoritmo es $(\varepsilon,\delta)$-estable en
+promedio \citep[definición~4]{soloff2024}.
+
+\paragraph{Teorema 9. Estabilidad con un número finito de réplicas.}
+Con las $n$ observaciones de entrenamiento generamos $B$ réplicas
+independientes y ajustamos un modelo por réplica. Incluso con los mismos
+datos, el promedio puede variar de un entrenamiento a otro por el azar
+del remuestreo.
+
+Elegimos el índice $I$ con independencia del remuestreo y del azar del
+algoritmo base. Comparamos $\hat f_B(x)$, la predicción con todos los
+datos, con $\hat f_B^{(-I)}(x)$, la predicción tras retirar $z_I$ y
+volver a entrenar los $B$ modelos. El superíndice $(-I)$ indica qué
+observación se ha excluido.
+
+El teorema~9 de \citet{soloff2024} añade un margen $r_B$ al umbral
+$\varepsilon$ para cubrir los errores de aproximación de ambos promedios.
+Si el lado derecho de
+\eqref{eq:bagging-estabilidad} es como máximo $\delta$, para cualquier
+$0<\delta'<1$ se cumple
+\[
+  \mathbb{P}\!\left(
+    |\hat f_B(x)-\hat f_B^{(-I)}(x)|>\varepsilon+r_B
+  \right)\leq\delta+\delta',
+  \qquad
+  r_B=\sqrt{\frac{2}{B}\log\left(\frac{4}{\delta'}\right)}.
+\]
+Para superar $\varepsilon+r_B$, el cambio entre los promedios exactos
+debe superar $\varepsilon$ o al menos uno de los promedios estimados debe
+desviarse más de $r_B/2$ de su valor exacto. El teorema~8 acota la
+probabilidad del primer suceso por $\delta$ y la desigualdad de Hoeffding
+la del segundo por $\delta'$ \citep[apéndice~A.2]{soloff2024}.
+
+\paragraph{Más datos y más réplicas.}
+Con $p$ y $\delta$ fijos, aumentar $n$ permite reducir $\varepsilon$
+en el teorema~8 a un ritmo de orden $n^{-1/2}$. Con los mismos datos
+y $\delta'$ fijo, aumentar $B$ reduce el margen $r_B$ en proporción a
+$1/\sqrt{B}$. Cuando $B$ tiende a infinito, el umbral total se aproxima
+al del teorema~8. Estas garantías de estabilidad no acotan el error predictivo.
+
+\subsubsection{Random Forest y fuentes de aleatoriedad}
+
+El remuestreo de observaciones puede producir árboles muy parecidos si
+una misma característica domina las primeras divisiones. Una forma de
+reducir la correlación entre árboles consiste en variar las características
+que pueden intervenir en cada decisión. El método \emph{Random Subspace}
+elige un subconjunto de variables para cada modelo y lo mantiene durante
+todo su ajuste \citep[sección~2.1]{fan2025}.
+
+En la variante de \emph{Random Forest} que \citet[secciones~3.1 y~4]{breiman2001}
+denomina \emph{Forest-RI}, cada árbol se entrena sobre una réplica
+\emph{bootstrap}. En cada nodo se eligen al azar $F$ variables candidatas
+y se busca entre ellas la mejor división. Así, una variable excluida de
+la raíz puede utilizarse más adelante en el mismo árbol. Si se consideran
+todas las variables en cada nodo, se recupera el \emph{bagging} de árboles.
+
+\paragraph{Fortaleza y correlación.}
+En clasificación por votación, el margen de un ejemplo es la proporción
+de votos de la clase correcta menos la de la clase incorrecta más votada.
+Por ejemplo, si la clase correcta recibe el 60\,\% de los votos y las otras
+dos reciben el 30\,\% y el 10\,\%, el margen es $0{,}30$. Cuando el número
+de árboles tiende a infinito, la fortaleza $s$ del bosque es el margen
+esperado en nuevos ejemplos. Para $s>0$, \citet[teorema~2.3]{breiman2001}
+demuestra que el error de generalización del bosque infinito satisface
+\[
+  PE^* = \mathbb{P}(\text{margen}<0)
+  \leq \bar{\rho}\,\frac{1-s^2}{s^2}.
+\]
+La correlación media $\bar{\rho}$ mide hasta qué punto los árboles tienden
+a acertar o a favorecer al mismo rival en los mismos ejemplos. Para cada
+ejemplo, el voto de un árbol vale $1$ si acierta, $-1$ si elige la clase
+incorrecta más votada por el bosque y $0$ en los demás casos. Se calcula
+la correlación entre los valores de cada par de árboles sobre nuevos
+ejemplos. En el promedio, cada par recibe un peso proporcional al producto
+de sus desviaciones típicas.
+
+Con la fortaleza fija, una menor correlación reduce la cota. Sin embargo,
+reducir $F$ puede debilitar los árboles al excluir variables informativas.
+En un problema sintético con
+diez clases y mil variables, \citet[sección~9]{breiman2001} obtuvo un error
+de prueba del 10{,}7\,\% con $F=1$ tras 2500 árboles, cuando el error aún
+no se había estabilizado. Con $F=10$, el error se estabilizó en el
+3{,}0\,\% tras 2000 árboles. La fortaleza aumentó de $0{,}069$ a $0{,}22$
+y la correlación de $0{,}012$ a $0{,}045$. Elegir $F$ solo por la menor
+correlación habría llevado a descartar el bosque más preciso de los dos.
+
+\subsubsection{Extensiones recientes y limitaciones}
+
+En clasificación con clases desbalanceadas, el \emph{bootstrap} conserva
+en promedio el predominio de la clase mayoritaria. Si solo hay un ejemplo
+de la clase minoritaria entre $n$ observaciones, la probabilidad de que
+una réplica lo omita es $(1-1/n)^n$. Para $n$ grande, cerca del
+37\,\% de los modelos se entrenarían sin un solo ejemplo de esa clase.
+
+\citet{abdi2026} agrupan las variantes de \emph{bagging} en cuatro
+familias según modifiquen el muestreo, los costes de los errores, los
+umbrales o fronteras de decisión, o la selección de ejemplos mediante
+estrategias adaptativas y evolutivas. El submuestreo puede ahorrar tiempo de
+entrenamiento a costa de descartar observaciones potencialmente útiles.
+El sobremuestreo puede amplificar el ruido al repetir ejemplos. Ponderar
+los errores conserva los datos y exige asignar un coste a cada tipo de
+equivocación.
+
+El ajuste del umbral permite cambiar qué casos se asignan a la clase
+minoritaria sin volver a entrenar los modelos. Las estrategias adaptativas
+pueden aprovechar la información local de los datos, aunque la búsqueda
+de ejemplos relevantes añade coste al entrenamiento.
+
+\paragraph{Protocolo experimental.}
+\citet[sección~5.3]{abdi2026} evaluaron 19 algoritmos en 27 conjuntos de datos binarios
+y 27 multiclase mediante validación cruzada estratificada de cinco
+particiones. Al incluir las versiones de submuestreo y sobremuestreo de
+NBBag y MRBBag, la primera fase reunió 21 variantes. De ellas seleccionaron
+uNBBag, PTBag, RBBag y \mbox{uMRBBag} para compararlas con Balanced
+Random Forest (Balanced RF), \mbox{XGBoost} con pesos de clase (XGBoost-CW),
+EasyEnsemble y un árbol de decisión sensible al coste.
+
+Dos de las variantes ilustran cómo interviene cada estrategia en una
+etapa distinta. uNBBag utiliza el vecindario de cada observación para
+decidir qué ejemplos conservar durante el submuestreo. PTBag modifica
+los umbrales de decisión al asignar la clase final.
+
+Las métricas distinguen varios aspectos del rendimiento. La media
+geométrica de las tasas de acierto por clase (\emph{G-mean}) penaliza
+que una clase quede sin reconocer. El área bajo la curva ROC (AUC)
+evalúa la capacidad de ordenar los casos y MAUC extiende la comparación
+a pares de clases. Kappa corrige la concordancia esperada por azar.
+MCC y MMCC corresponden al coeficiente de correlación de Matthews en
+los casos binario y multiclase.
+
+\paragraph{Resultados.}
+Para cada métrica, los autores aplicaron la prueba de Friedman al
+5\,\% y, al detectar diferencias globales, la de Nemenyi por pares.
+La tabla~\ref{tab:abdi-bagging} compara el rango medio de uNBBag con el
+mejor rango de los ocho métodos. Un rango menor indica una posición mejor.
+
+\begin{table}[htbp]
+  \renewcommand{\tablename}{Tabla}
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \caption{Posición de uNBBag frente al primer clasificado en los 54 conjuntos de datos.}
+  \label{tab:abdi-bagging}
+  \smallskip
+
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcc@{}}
+    \hline\noalign{\smallskip}
+    \textbf{Métrica} & \textbf{Mejor rango medio} &
+    \shortstack{\textbf{Diferencia de rango}\\\textbf{con uNBBag}} &
+    \shortstack{\textbf{¿Supera la distancia}\\\textbf{crítica de 1,43?}} \\
+    \hline
+    \textit{G-mean} & Balanced RF & $\approx 1{,}23$ & No \\
+    AUC/MAUC        & Balanced RF & $\approx 2{,}26$ & Sí \\
+    Kappa           & XGBoost-CW  & $\approx 1{,}13$ & No \\
+    MCC/MMCC        & XGBoost-CW  & $\approx 0{,}24$ & No \\
+    \hline
+  \end{tabular*}
+
+  \smallskip
+  \parbox{\linewidth}{\footnotesize
+    \textit{Nota.} Diferencias entre rangos medios estimadas a partir de
+    las figuras~21--24 de \citet{abdi2026}.}
+\end{table}
+
+La discusión de \citet[sección~6]{abdi2026} atribuye a uNBBag el mejor
+rango medio en las cuatro métricas. Según los diagramas, esa afirmación
+solo se cumple entre las cuatro variantes seleccionadas. Al incluir
+los métodos de referencia, Balanced RF encabeza dos métricas y XGBoost-CW
+las otras dos. Solo en AUC/MAUC la distancia entre uNBBag y el primer
+clasificado supera el umbral crítico. En las otras tres métricas, la
+ausencia de significación estadística no demuestra equivalencia.
+
+Los rangos y las medianas también responden a preguntas distintas.
+En \emph{G-mean}, Balanced RF obtuvo el mejor rango medio, mientras que
+XGBoost-CW alcanzó la mayor mediana \citep[figuras~21 y~25]{abdi2026}.
+El rango resume la posición frente a los competidores dentro de cada
+conjunto de datos. La mediana resume los valores de la métrica entre
+conjuntos, con independencia de las posiciones relativas.
+
+\paragraph{Alcance de la comparación.}
+Los métodos de referencia se evaluaron principalmente con hiperparámetros
+predeterminados y algunas restricciones de profundidad. La clasificación
+podría cambiar con otro presupuesto de ajuste. La biblioteca de Python
+\emph{ImbBag}, compatible con \emph{scikit-learn}, reúne las variantes
+estudiadas y facilita repetir la comparación \citep{abdi2026}.
+
+\clearpage
+\subsubsection{Conclusiones y líneas futuras}
+
+La elección de una estrategia de \emph{bagging} depende de qué limita
+el rendimiento del modelo base. Cuando pequeños cambios en la muestra
+alteran mucho la predicción, promediar réplicas puede estabilizarla.
+Si muchos árboles cometen los mismos errores, conviene estudiar qué
+variables dominan sus divisiones. Si los errores se concentran en una
+clase poco representada, la proporción de ejemplos de esa clase en cada
+réplica cobra especial importancia. La tabla~\ref{tab:bagging-comparativa}
+resume qué aporta cada trabajo a estas decisiones.
+
+\begin{table}[htbp]
+  \renewcommand{\tablename}{Tabla}
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \caption{Aportaciones y límites de los trabajos sobre \emph{bagging}. Elaboración propia.}
+  \label{tab:bagging-comparativa}
+  \smallskip
+
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lp{0.355\linewidth}p{0.375\linewidth}@{}}
+    \hline\noalign{\smallskip}
+    \textbf{Trabajo} & \textbf{Aportación} & \textbf{Limitación} \\
+    \hline\noalign{\smallskip}
+    \citet{fan2025}
+    & \raggedright Clasifican las estrategias para diversificar modelos.
+    & \raggedright La revisión general dedica poco espacio a las variantes de \emph{bagging}.\tabularnewline[5pt]
+    \citet{breiman1996}
+    & \raggedright Propone agregar predictores ajustados sobre réplicas \emph{bootstrap}.
+    & \raggedright La mejora depende de la sensibilidad del predictor a la muestra.\tabularnewline[5pt]
+    \citet{wood2023}
+    & \raggedright Cuantifican la contribución de la diversidad al error del conjunto.
+    & \raggedright La descomposición depende de la pérdida y de la regla de agregación.\tabularnewline[5pt]
+    \citet{soloff2024}
+    & \raggedright Acotan el efecto de eliminar una observación en muestras finitas.
+    & \raggedright La cota limita la sensibilidad al eliminar datos, pero no el error predictivo.\tabularnewline[5pt]
+    \citet{abdi2026}
+    & \raggedright Comparan variantes para clases desbalanceadas en 54 conjuntos de datos.
+    & \raggedright El orden de los métodos depende de la métrica y del protocolo de ajuste.\tabularnewline[3pt]
+    \hline
+  \end{tabular*}
+\end{table}
+
+\paragraph{Estabilidad por clase.}
+Una cuestión abierta es hasta qué punto las garantías de
+\citet{soloff2024} se extienden a las variantes de \citet{abdi2026}.
+Al equilibrar las clases mediante submuestreo, cada ejemplo de la
+clase minoritaria puede tener más probabilidad de inclusión que uno de la
+mayoritaria. Si la selección depende
+de su vecindario, retirar un ejemplo puede cambiar qué otros ejemplos se
+seleccionan. En ambos casos habría que comprobar las hipótesis del
+teorema antes de aplicar la cota~\eqref{eq:bagging-estabilidad}.
+
+Una forma de estudiar este problema sería comparar el \emph{bootstrap}
+convencional y el submuestreo de uNBBag con las mismas particiones y
+el mismo árbol base. Para cada método se podría medir cuánto cambia
+la predicción al retirar por separado ejemplos de cada clase y contrastar
+esos cambios con la tasa de acierto de la clase minoritaria. Así se
+podría detectar si una buena estabilidad global oculta una dependencia
+excesiva de unos pocos ejemplos minoritarios.
+
+Por ejemplo, si la clase minoritaria representa el 1\,\% de la muestra,
+una fracción global de cambios del 1\,\% sería compatible con dos
+situaciones muy distintas. Los cambios podrían repartirse entre ambas
+clases o concentrarse en las observaciones de la clase minoritaria.
+Calcular la fracción de cambios dentro de cada clase permitiría distinguir
+estos escenarios.
+
+\paragraph{Número de réplicas y coste.}
+Otra línea de trabajo consiste en variar $B$ y medir a la vez el error
+de validación, la variación entre ejecuciones y el tiempo de ajuste.
+Esto permitiría estimar cuántas réplicas hacen falta para obtener
+predicciones reproducibles y qué coste tiene añadir más árboles una
+vez que el error se estabiliza. Para separar el efecto del remuestreo
+del efecto de cambiar los datos, se repetiría cada ajuste con distintas
+semillas sobre una misma partición y después se compararía la evolución
+del error entre particiones.
+
+\input{inputs/02_random_y_rotation_forests}
+
+\input{inputs/03_boosting}
+
+\input{inputs/04_stacking}
+
+\paragraph{Síntesis del estado del arte.}
+El \emph{bagging} combina modelos entrenados por separado y resulta útil
+cuando pequeñas variaciones de la muestra alteran sus predicciones.
+El \emph{boosting} adapta cada etapa a lo que el conjunto aún debe
+corregir. El \emph{stacking} aprende a combinar predicciones obtenidas
+fuera de muestra. Para valorar el beneficio de esta complejidad adicional,
+conviene comparar cada conjunto con el mejor modelo individual seleccionado
+por validación, usando las mismas particiones de prueba, la misma métrica
+y un presupuesto de ajuste comparable.

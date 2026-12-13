@@ -1,4 +1,5 @@
 *.pdf
+!/figures/wood2023-fig5.pdf
 
 ## Core latex/pdflatex auxiliary files:
 *.aux
