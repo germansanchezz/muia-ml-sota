@@ -5,269 +5,157 @@
 
 \subsection{Fundamentos}
 
-El boosting construye un predictor combinando modelos que se ajustan uno tras otro.
-Cada modelo nuevo aprovecha la informaci\'on que dejan los anteriores, como qu\'e ejemplos se han clasificado mal o en qu\'e puntos conviene corregir la predicci\'on.
-En bagging, en cambio, cada modelo se ajusta por separado sobre una muestra obtenida con reemplazo y las predicciones se combinan al final.
+El \emph{boosting} ajusta los modelos base de forma secuencial. Las predicciones acumuladas determinan c\'omo se entrena el modelo siguiente. En \emph{bagging}, cada modelo se ajusta por separado sobre una remuestra con reemplazo.
 
-\cite{schapire1990} demostr\'o que, en el marco PAC, se puede construir un aprendiz fuerte a partir de uno d\'ebil.
-En clasificaci\'on binaria, el aprendiz d\'ebil debe superar al azar con una ventaja garantizada y con la confianza requerida, cualquiera que sea la distribuci\'on de los ejemplos.
-Las etiquetas proceden de un concepto objetivo y el aprendiz debe ser eficiente.
-Esto permite volver a usar el aprendiz en cada etapa, aunque cambie la distribuci\'on de los ejemplos que recibe.
-La combinaci\'on permite reducir el error hasta la tolerancia deseada con la confianza prescrita.
-AdaBoost lleva esa idea al entrenamiento sobre una muestra fija asignando pesos a sus ejemplos.
+\cite{schapire1990} demostr\'o que el aprendizaje d\'ebil implica el fuerte en el marco PAC (\emph{Probably Approximately Correct}). El aprendiz d\'ebil debe ser eficiente y superar al azar, con la confianza exigida, para cualquier distribuci\'on de ejemplos etiquetados por un concepto objetivo. La ventaja exigida es al menos inversamente polin\'omica en el tama\~no del problema. Esto permite reutilizarlo cuando cambia la distribuci\'on de entrenamiento entre etapas. Al combinar sus predicciones se puede alcanzar la tolerancia de error y la confianza prescritas.
 
 \subsection{AdaBoost}
 
-\cite{freund-schapire1997} proponen ajustar cada clasificador con los pesos que deja la ronda anterior.
-Si el clasificador obtiene un error ponderado inferior al del azar, los ejemplos que clasifica mal ganan peso relativo.
-As\'i tienen m\'as influencia en el ajuste siguiente.
-
-En el voto final, los clasificadores con menor error ponderado reciben m\'as peso.
-En el caso binario, si $h_m(x)\in\{-1,+1\}$ es la clase que predice el clasificador de la ronda $m$ y $\alpha_m$ es su peso en el voto, tras $M$ rondas se obtiene
-\[
-  F_M(x)=\sum_{m=1}^{M}\alpha_m h_m(x),
+\cite{freund-schapire1997} proponen AdaBoost (\emph{Adaptive Boosting}) para una muestra fija. Cada clasificador se ajusta con los pesos vigentes al comienzo de su ronda. Cuando su error ponderado est\'a entre cero y un medio, los ejemplos mal clasificados ganan peso relativo. En el voto, los clasificadores con menor error ponderado reciben m\'as peso. Si $h_m(x)\in\{-1,+1\}$ es la predicci\'on de la ronda $m$ y $\alpha_m$ es su peso, tras $M$ rondas se obtiene
+\begin{equation}
+  \label{eq:boosting-voto}
+  F_M(x)=\sum_{m=1}^M\alpha_m h_m(x),
   \qquad
   \widehat y(x)=\operatorname{signo}\bigl(F_M(x)\bigr).
-\]
-La puntuaci\'on $F_M(x)$ es la diferencia entre el apoyo a la clase positiva y el apoyo a la negativa.
+\end{equation}
+La puntuaci\'on mide la diferencia de apoyo entre las dos clases. Un voto nulo se resuelve por convenio.
 
-\cite{friedman-hastie-tibshirani2000} mostraron que AdaBoost discreto se puede interpretar como un ajuste aditivo por etapas bajo la p\'erdida exponencial.
-Para una etiqueta $y\in\{-1,+1\}$ y una puntuaci\'on $s$, el producto $ys$ se denomina margen.
-Es positivo cuando la puntuaci\'on tiene el mismo signo que la etiqueta.
-La p\'erdida disminuye al aumentar ese margen
-\[
+\cite{friedman-hastie-tibshirani2000} interpretaron AdaBoost discreto como un ajuste aditivo por etapas bajo la p\'erdida exponencial. Dadas una etiqueta $y\in\{-1,+1\}$ y una puntuaci\'on $s$, el margen $ys$ es positivo cuando la puntuaci\'on favorece la clase correcta. La p\'erdida disminuye al aumentar ese margen.
+\begin{equation}
+  \label{eq:boosting-exponencial}
   L_{\mathrm{exp}}(y,s)=\exp(-ys).
-\]
-Con pesos iniciales uniformes, el peso de cada ejemplo en la ronda siguiente es proporcional a la p\'erdida que le asigna el modelo acumulado.
-Esto explica que un error cometido con mucha seguridad pueda tener una influencia grande en el ajuste.
-Esta interpretaci\'on sirve de punto de partida para Gradient Boosting, que obtiene sus correcciones a partir de la funci\'on de p\'erdida elegida para el problema.
+\end{equation}
+Con pesos iniciales uniformes, el peso que recibe un ejemplo en la siguiente ronda es proporcional a su p\'erdida en~\eqref{eq:boosting-exponencial}. Una predicci\'on muy segura en la clase equivocada puede, por tanto, condicionar el siguiente ajuste. Gradient Boosting extiende el principio de deducir la correcci\'on a partir de la p\'erdida elegida.
 
 \subsection{Gradient Boosting y variantes con \'arboles}
 
 \subsubsection{Ajuste por etapas y TreeBoost}
 
-\cite{friedman2001} generaliz\'o el ajuste aditivo a distintas funciones de p\'erdida diferenciables.
-El modelo empieza con una puntuaci\'on constante $F_0$ elegida para minimizar la p\'erdida de entrenamiento.
-En cada ronda se aprende una funci\'on nueva que modifica las puntuaciones.
-Por eso se habla de optimizaci\'on en el espacio de funciones.
-Cada paso cambia el predictor a\~nadiendo una funci\'on de las variables de entrada.
+\cite{friedman2001} generaliz\'o el ajuste aditivo a distintas p\'erdidas diferenciables. El modelo empieza con una puntuaci\'on constante $F_0$ elegida para minimizar la p\'erdida de entrenamiento. Cada etapa a\~nade una funci\'on de las variables de entrada. Por eso se habla de optimizaci\'on en el espacio de funciones.
 
-Cada ronda comienza calculando una correcci\'on para los ejemplos de entrenamiento.
-Para ello se fija una p\'erdida $L(y,s)$ que eval\'ua la puntuaci\'on $s$ frente a la etiqueta $y$.
-
-Para el ejemplo $(x_i,y_i)$, el \emph{pseudorresiduo} de la ronda $m$ es la derivada negativa de la p\'erdida en la puntuaci\'on actual
-\[
+Sea $L(y,s)$ la p\'erdida para una etiqueta $y$ y una puntuaci\'on $s$. Para un ejemplo con variables $x_i$ y etiqueta $y_i$, el \emph{pseudorresiduo} de la ronda $m$ es la derivada negativa de la p\'erdida en la puntuaci\'on actual.
+\begin{equation}
+  \label{eq:boosting-pseudorresiduo}
   r_{im}
   =-\left.\frac{\partial L(y_i,s)}{\partial s}\right|_{s=F_{m-1}(x_i)} .
-\]
-Si $r_{im}$ es positivo, subir la puntuaci\'on reduce la p\'erdida localmente.
-Si es negativo, conviene bajarla.
-La magnitud indica cu\'anto cambia la p\'erdida ante una peque\~na variaci\'on.
-Con la p\'erdida log\'istica binaria, por ejemplo, un error cometido con mucha seguridad genera una se\~nal mayor que un acierto seguro.
-Dos ejemplos mal clasificados pueden requerir correcciones de distinta magnitud seg\'un lo lejos que est\'en de cambiar de clase.
-La p\'erdida permite valorar una correcci\'on aunque todav\'ia no cambie la clase predicha.
+\end{equation}
+Su signo indica si conviene subir o bajar la puntuaci\'on y su magnitud mide la sensibilidad local de la p\'erdida. Con la p\'erdida log\'istica binaria, un error cometido con mucha seguridad genera un pseudorresiduo de mayor magnitud que un error cerca del umbral de decisi\'on. As\'i, la p\'erdida permite distinguir correcciones que producen la misma clase predicha.
 
-Los pseudorresiduos se conocen para los ejemplos de entrenamiento.
-Para aplicar esa correcci\'on a observaciones nuevas, se ajusta un aprendiz $h_m$ que aproxime los pseudorresiduos por m\'inimos cuadrados.
-Este ajuste resume en una sola funci\'on las indicaciones que se obtuvieron por separado para cada observaci\'on.
-Una vez aprendida la direcci\'on, se elige con la p\'erdida original el tama\~no del paso $\rho_m$.
-La tasa de aprendizaje $0<\nu\leq 1$ permite reducir ese paso.
-La actualizaci\'on queda
-\[
+Para trasladar esa direcci\'on a ejemplos nuevos se ajusta un aprendiz $h_m$ por m\'inimos cuadrados a los pseudorresiduos. El tama\~no del paso $\rho_m$ se elige con la p\'erdida original. La tasa de aprendizaje $0<\nu\leq 1$ reduce la contribuci\'on de cada ronda.
+\begin{equation}
+  \label{eq:boosting-actualizacion}
   F_m(x)=F_{m-1}(x)+\nu\rho_m h_m(x).
-\]
-Una tasa menor aplica correcciones m\'as cortas y suele requerir m\'as rondas.
-El rendimiento en validaci\'on ayuda a decidir cu\'antas rondas conservar.
-Despu\'es de cada actualizaci\'on se vuelven a calcular los pseudorresiduos, porque ya ha cambiado la puntuaci\'on de partida.
+\end{equation}
+Una tasa menor suele requerir m\'as rondas. Se puede seleccionar cu\'antas conservar a partir de la p\'erdida en validaci\'on, porque seguir mejorando el ajuste en entrenamiento puede perjudicar la generalizaci\'on. Los pseudorresiduos se recalculan tras cada actualizaci\'on.
 
-Cuando los aprendices son \'arboles se habla de \emph{Gradient Boosted Decision Trees} (GBDT).
-En TreeBoost, cada \'arbol es de regresi\'on porque sus hojas devuelven incrementos num\'ericos para la puntuaci\'on.
-Primero, los pseudorresiduos sirven para buscar cortes que agrupen observaciones con correcciones parecidas.
-Despu\'es, una vez decidido qu\'e observaciones llegan a cada hoja, se ajusta un incremento propio para esa hoja con la p\'erdida original.
-Si un corte a\'isla a un grupo que necesita puntuaciones m\'as altas, ese grupo puede recibir un incremento mayor sin modificar la correcci\'on del resto.
+Si los aprendices son \'arboles, se habla de \emph{Gradient Boosted Decision Trees} (GBDT). En TreeBoost, los pseudorresiduos gu\'ian los cortes de un \'arbol de regresi\'on. Fijada la estructura, se ajusta un incremento de puntuaci\'on propio para cada hoja mediante la p\'erdida original o una aproximaci\'on de esta.
 
-El tama\~no del \'arbol tambi\'en determina qu\'e relaciones puede captar cada ronda.
-Un \'arbol con un solo corte corrige la puntuaci\'on en funci\'on de una variable.
-Con varios niveles, un corte posterior puede aplicarse solo en una rama.
-Por ejemplo, un importe alto puede requerir una correcci\'on distinta para clientes nuevos y para clientes habituales.
-La profundidad regula la complejidad de cada correcci\'on, mientras que la tasa de aprendizaje y la cantidad de rondas controlan c\'omo se acumulan.
+Un corte puede aislar un grupo cuya puntuaci\'on necesita subir y otro cuya puntuaci\'on necesita bajar. Con varios niveles, un corte posterior puede depender de la rama anterior y captar interacciones entre variables. Por ejemplo, un importe alto puede requerir una correcci\'on distinta para clientes nuevos y para clientes habituales. La complejidad del conjunto depende del tama\~no de los \'arboles, de la tasa de aprendizaje y del n\'umero de rondas.
 
 \subsubsection{XGBoost}
 
-Al dividir una hoja se pueden aplicar correcciones distintas a dos grupos, pero a\~nadir hojas tambi\'en aumenta la complejidad del \'arbol.
-\cite{chen-guestrin2016kdd} re\'unen ambas consideraciones en un objetivo regularizado.
-Para estimar cu\'anto cambiar\'a la p\'erdida al a\~nadir un \'arbol $f_m$, usan su aproximaci\'on de segundo orden alrededor de la puntuaci\'on actual.
-La primera derivada indica en qu\'e sentido conviene ajustar la puntuaci\'on.
-La segunda mide cu\'anto cambia esa pendiente a medida que se da el paso.
-
-Para $n$ ejemplos, el objetivo aproximado del nuevo \'arbol, omitiendo los t\'erminos independientes de $f_m$, es
-\[
+XGBoost (\emph{Extreme Gradient Boosting}) estima si la mejora que ofrece una divisi\'on compensa aumentar el tama\~no del \'arbol. \cite{chen-guestrin2016kdd} utilizan una aproximaci\'on de segundo orden de la p\'erdida al a\~nadir un \'arbol $f_m$. La primera derivada mide la pendiente y la segunda su variaci\'on al cambiar la puntuaci\'on. Para $n$ ejemplos, el objetivo aproximado, salvo t\'erminos independientes de $f_m$, es
+\begin{equation}
+  \label{eq:boosting-xgb}
   \widetilde{\mathcal L}_m(f_m)
   =\sum_{i=1}^{n}\left[g_{im} f_m(x_i)+\tfrac12 H_{im} f_m(x_i)^2\right]
     +\gamma J_m+\tfrac{\lambda}{2}\lVert\mathbf w_m\rVert_2^2 .
-\]
-Las derivadas primera y segunda, $g_{im}$ y $H_{im}$, se eval\'uan en $F_{m-1}(x_i)$.
-El \'arbol tiene $J_m$ hojas y sus valores se recogen en $\mathbf w_m$.
-El par\'ametro $\gamma$ penaliza a\~nadir hojas y $\lambda$ penaliza que sus correcciones sean grandes.
+\end{equation}
+Las derivadas $g_{im}$ y $H_{im}$ se eval\'uan en $F_{m-1}(x_i)$. El \'arbol tiene $J_m$ hojas y $\mathbf w_m$ recoge sus valores. El t\'ermino con $\gamma$ penaliza a\~nadir hojas y el de $\lambda$ penaliza las correcciones grandes. En una hoja, si $G$ y $H$ son las sumas de las derivadas primera y segunda, su valor \'optimo en~\eqref{eq:boosting-xgb} es $-G/(H+\lambda)$ cuando $H+\lambda>0$. Para un mismo $G$, una curvatura o regularizaci\'on mayor reduce la magnitud de la correcci\'on.
 
-Para evaluar un corte, XGBoost compara la reducci\'on estimada de la p\'erdida al corregir las dos hojas por separado con la que se obtendr\'ia manteniendo una sola hoja.
-Si en una hoja se mezclan ejemplos que piden subir y bajar la puntuaci\'on, parte de sus gradientes se cancela.
-Separarlos puede reducir la p\'erdida, pero la mejora estimada debe compensar la penalizaci\'on de a\~nadir otra hoja.
-El valor de cada hoja tambi\'en depende de la curvatura acumulada en ella.
-Con la misma suma de gradientes, una curvatura mayor da lugar a una correcci\'on menor en magnitud.
+La ganancia de un corte compara el objetivo optimizado para las dos hojas hijas con el de la hoja original. Por ejemplo, si los gradientes de dos grupos tienen signos opuestos, su suma dentro de una sola hoja puede ser peque\~na. Separarlos permite darles correcciones distintas cuando la mejora estimada compensa la penalizaci\'on. La curvatura interviene as\'i en la elecci\'on de los cortes. En el TreeBoost log\'istico de Friedman interviene al aproximar el valor de las hojas, una vez elegidos los cortes.
 
-En el TreeBoost log\'istico de Friedman, la primera derivada gu\'ia la construcci\'on del \'arbol y la segunda interviene al ajustar las hojas.
-En XGBoost, la segunda derivada tambi\'en interviene al elegir los cortes.
+La b\'usqueda aproximada de XGBoost propone cortes mediante cuantiles ponderados por la segunda derivada. Esto concentra candidatos donde se acumula m\'as curvatura. Para los valores ausentes se selecciona la rama que aporta mayor ganancia.
 
-Para evitar recorrer todos los valores de una variable, la b\'usqueda aproximada propone un conjunto reducido de umbrales.
-Los elige a partir de cuantiles ponderados por la segunda derivada.
-De este modo, coloca m\'as candidatos en los tramos que concentran mayor curvatura acumulada.
-Para una variable con valores ausentes, el sistema compara el efecto de enviarlos a una rama u otra y conserva la direcci\'on con mayor ganancia.
-En Higgs-1M, la variante de b\'usqueda exacta del art\'iculo tard\'o menos por \'arbol que la implementaci\'on de GBDT de \texttt{scikit-learn}, con un \'area bajo la curva ROC (AUC) similar para 500 \'arboles (tabla~3).
-Ese resultado muestra una diferencia de coste para el montaje evaluado.
+Por separado, en el experimento de b\'usqueda exacta sobre Higgs-1M se usaron 500 \'arboles con profundidad m\'axima de ocho y tasa de aprendizaje de 0,1. XGBoost tard\'o 0,6841 s por \'arbol frente a 28,51 s en \texttt{scikit-learn}, con un AUC de prueba de 0,8304 y 0,8302, respectivamente (tabla~3 del art\'iculo). El resultado de tiempos corresponde a esas implementaciones y a ese montaje.
 
 \subsubsection{LightGBM}
 
-\cite{ke2017nips} parten de la b\'usqueda de cortes mediante histogramas.
-Un histograma agrupa los valores de una variable en intervalos.
-As\'i se prueban menos umbrales, pero sigue habiendo que procesar filas y columnas para construir los histogramas.
-Las dos aportaciones de LightGBM reducen ese coste.
+LightGBM (\emph{Light Gradient Boosting Machine}) parte de la b\'usqueda de cortes por histogramas, que agrupan los valores de una variable en intervalos. \cite{ke2017nips} reducen el trabajo de construirlos con dos t\'ecnicas.
 
-\textbf{Muestreo de filas.} GOSS (\emph{Gradient-based One-Side Sampling}) conserva las filas con gradientes de mayor magnitud y toma una muestra aleatoria de las dem\'as.
-Los primeros aportan las se\~nales de correcci\'on m\'as intensas.
-Al valorar la ganancia, cada fila muestreada representa a otras de su grupo mediante un peso mayor.
-Los gradientes se siguen calculando para todos los ejemplos.
-El ahorro se obtiene al construir los \'arboles.
-Como la ganancia se estima con una muestra, dos cortes con ganancias parecidas pueden cambiar de orden.
+\textbf{Muestreo de filas.} GOSS (\emph{Gradient-based One-Side Sampling}) conserva las filas con mayor magnitud de gradiente y toma una muestra aleatoria del resto. Aumenta el peso de estas \'ultimas al estimar la ganancia para compensar las filas omitidas. Se siguen calculando los gradientes de todos los ejemplos. El ahorro se obtiene al construir los \'arboles y la estimaci\'on puede cambiar el orden de cortes con ganancias pr\'oximas.
 
-\textbf{Agrupaci\'on de columnas.} EFB (\emph{Exclusive Feature Bundling}) re\'une variables que rara vez tienen valores distintos de cero en la misma fila.
-Por ejemplo, los indicadores de categor\'ias distintas de una variable pueden compartir un histograma.
-Se asigna un intervalo distinto a cada indicador para poder identificarlo dentro del grupo.
-El ahorro es mayor cuando hay muchas columnas dispersas que pueden agruparse de este modo.
+\textbf{Agrupaci\'on de columnas.} EFB (\emph{Exclusive Feature Bundling}) agrupa variables cuyos valores no nulos rara vez coinciden en la misma fila. Por ejemplo, varios indicadores de categor\'ias de una variable pueden compartir un histograma. Cada indicador ocupa un rango propio de intervalos dentro del grupo. Si la exclusi\'on es estricta, se pueden reconstruir los histogramas originales a partir del agrupado. Con variables densas, hay menos oportunidades de agrupaci\'on.
 
-En Allstate, el tiempo por iteraci\'on baj\'o de $6{,}07$ a $0{,}28$ segundos al activar GOSS y EFB.
-El AUC de prueba se mantuvo al nivel de precisi\'on publicado (tablas~2--3).
-La comparaci\'on se hizo con el mismo motor de histogramas sin ambas t\'ecnicas.
-Esto permite atribuir la mejora de tiempo en ese caso a su uso conjunto.
+En Allstate, activar juntas GOSS y EFB redujo el tiempo por iteraci\'on de 6,07 a 0,28 s frente al mismo motor de histogramas sin ellas. Ambos AUC de prueba se publican como 0,6093 a cuatro decimales (tablas~2--3 del art\'iculo). Con solo EFB, el tiempo fue de 0,71 s por iteraci\'on. La comparaci\'on permite distinguir el ahorro al agrupar columnas del obtenido al sumar el muestreo de filas en ese montaje.
 
 \subsubsection{CatBoost}
 
-\cite{prokhorenkova2018neurips} observan que la etiqueta de una fila puede influir en c\'omo se codifican sus variables y en c\'omo se calcula su correcci\'on.
-CatBoost aborda ambas situaciones con un orden aleatorio de los ejemplos de entrenamiento.
+CatBoost (\emph{Categorical Boosting}) ordena los ejemplos de entrenamiento mediante permutaciones aleatorias. \cite{prokhorenkova2018neurips} usan ese orden para controlar c\'omo influye la etiqueta de una fila en su codificaci\'on y en el c\'alculo de su correcci\'on.
 
-\textbf{Estad\'isticas objetivo ordenadas.}
-Una forma de convertir una variable categ\'orica en un n\'umero es calcular la proporci\'on de ejemplos positivos de cada categor\'ia.
-Si una ciudad aparece una sola vez, su proporci\'on revelar\'ia la etiqueta de esa fila.
-Esa informaci\'on estar\'ia disponible al ajustar el modelo, pero no al predecir la clase de una observaci\'on nueva.
-El art\'iculo identifica este efecto como fuga de informaci\'on de la variable objetivo.
+\textbf{Estad\'isticas objetivo ordenadas.} Codificar una ciudad con la proporci\'on de positivos de todas sus filas puede revelar la etiqueta de una fila si la ciudad aparece una sola vez. Para evitar esta fuga de la variable objetivo, se usan solo las etiquetas de filas anteriores de la misma categor\'ia y un valor de referencia que estabiliza la estimaci\'on. Para predecir en una fila nueva pueden usarse las etiquetas de toda la muestra de entrenamiento.
 
-CatBoost calcula la proporci\'on de una fila utilizando solo los ejemplos anteriores de la misma ciudad en el orden elegido.
-La combina con un valor de referencia para estabilizarla cuando hay pocos ejemplos previos.
-En una fila nueva pueden usarse las etiquetas de todo el conjunto de entrenamiento.
+\textbf{Boosting ordenado.} Reutilizar la muestra con que se ajust\'o el predictor anterior puede desplazar la distribuci\'on de sus puntuaciones, condicionada a la entrada, respecto de la de ejemplos nuevos. Los autores llaman a este efecto \emph{prediction shift} y lo ilustran tambi\'en con entradas num\'ericas. Para reducirlo, se calcula el pseudorresiduo de cada fila a partir de un predictor entrenado con las filas que la preceden. La propia etiqueta se usa despu\'es para obtener el gradiente de la p\'erdida. Compartir la permutaci\'on entre ambos mecanismos evita reintroducir esa etiqueta a trav\'es de las codificaciones de otras filas.
 
-\textbf{Boosting ordenado.}
-Al calcular los pseudorresiduos, el modelo de la ronda anterior ya se ha ajustado a las filas de entrenamiento.
-Sus puntuaciones para esas filas pueden comportarse de forma distinta a las de ejemplos nuevos.
-Los autores denominan a este efecto \emph{prediction shift}.
-Puede ocurrir incluso con variables num\'ericas, porque el modelo anterior ya ha usado las etiquetas de las filas cuya correcci\'on va a calcular.
-Para reducirlo, al calcular el gradiente de una fila se usa una puntuaci\'on obtenida con un modelo que solo ha visto las filas anteriores en el orden.
-La etiqueta de la fila se utiliza despu\'es al aplicar la p\'erdida.
-Por tanto, el orden controla qu\'e etiquetas se usan para codificar las variables y qu\'e datos se usan para obtener la puntuaci\'on de partida, dos operaciones distintas.
-
-En la tabla~3 del art\'iculo se comparan los modos de boosting manteniendo las estad\'isticas ordenadas.
-El modo ordenado mejora la p\'erdida logar\'itmica en varias tareas de clasificaci\'on y el efecto var\'ia entre conjuntos.
-Para las primeras filas hay poca informaci\'on anterior y mantener las predicciones auxiliares aumenta el coste.
+La tabla~3 del art\'iculo mantiene las estad\'isticas ordenadas y compara los modos de boosting. En \emph{Internet}, el modo \emph{Plain} tiene una p\'erdida logar\'itmica un 3,9\,\% mayor que \emph{Ordered}, aunque la ventaja var\'ia por conjunto y m\'etrica. El resultado en clasificaci\'on es emp\'irico. El teorema~1 demuestra el desplazamiento en un ejemplo de regresi\'on con p\'erdida cuadr\'atica y dos rondas. Las primeras filas disponen de pocos antecedentes y mantener predicciones auxiliares a\~nade coste.
 
 \subsection{Estado actual y avances recientes}
 
 \textbf{Competitividad en datos tabulares.}
-En TabArena-v0.1, \cite{erickson2025neurips} sit\'uan a LightGBM y CatBoost entre los m\'etodos competitivos en clasificaci\'on tabular.
-El estudio eval\'ua en datos reservados y se centra en conjuntos cuyas observaciones se tratan como independientes y de la misma distribuci\'on.
-Separa el rendimiento con la configuraci\'on por defecto, con una configuraci\'on elegida en validaci\'on y al combinar las predicciones de varias configuraciones.
-Esto permite distinguir la calidad de un modelo ajustado de lo que se gana al combinar varios.
+En TabArena-v0.1, \cite{erickson2025neurips} comparan modelos en 51 tareas tabulares seleccionadas bajo el supuesto de observaciones independientes e id\'enticamente distribuidas. El Elo global agrega 30 tareas binarias, 8 multiclase y 13 de regresi\'on a partir de victorias, empates y derrotas entre pares de modelos. Refleja la frecuencia relativa de superar a otros m\'etodos, con independencia del tama\~no de las diferencias en cada tarea. El protocolo distingue los par\'ametros por defecto, una sola configuraci\'on elegida por validaci\'on y un conjunto que combina las predicciones de varias configuraciones del mismo m\'etodo.
 
-Redes neuronales como TabM y RealMLP tambi\'en obtienen buenos resultados cuando se ajustan y combinan configuraciones.
-El modelo fundacional tabular TabPFNv2 destaca en el subconjunto compatible con sus l\'imites de tama\~no y n\'umero de variables.
-La posici\'on relativa depende de qu\'e tareas se incluyen y de c\'omo se ajustan los m\'etodos.
-En clasificaci\'on binaria, el AUC recompensa que los casos positivos reciban puntuaciones m\'as altas que los negativos.
-En multiclase, el estudio usa la p\'erdida logar\'itmica, que eval\'ua las probabilidades asignadas a las clases.
-Por eso, las posiciones en los dos tipos de tarea resumen aspectos distintos de la predicci\'on.
-Tambi\'en importa el coste de predecir, porque una combinaci\'on puede mejorar la calidad a cambio de consultar varios modelos para cada observaci\'on.
+Con una sola configuraci\'on ajustada por m\'etodo, CatBoost lidera con 1469 Elo. Al combinar varias configuraciones por m\'etodo, las primeras posiciones corresponden a RealMLP (1564) y TabM (1541), seguidos de LightGBM (1527), CatBoost (1482) y XGBoost (1440), seg\'un la tabla~A.1. En LightGBM, la combinaci\'on eleva el Elo de 1446 a 1527 y el tiempo mediano de predicci\'on de 0,33 a 2,64 s por 1000 ejemplos.
+
+En clasificaci\'on binaria, LightGBM obtiene el mayor Elo de los tres GBDT combinados. En multiclase lo obtiene CatBoost. Los paneles usan AUC y p\'erdida logar\'itmica, respectivamente (figs.~A.2--A.3). El contraste global de rangos agrupa redes y GBDT entre los mejores sin detectar diferencias significativas dentro de ese grupo (ap\'endice~A.5).
+
+TabPFNv2 lidera en los 33 conjuntos compatibles con sus l\'imites de tama\~no, variables y clases (fig.~4 y \S2.1). TabICL admite m\'as filas y se limita a clasificaci\'on. En la tabla~A.1 y los paneles por tarea, cuando TabPFNv2 o TabICL no pueden evaluarse en un conjunto, los autores completan el resultado que falta con el de un \emph{random forest} por defecto en ese conjunto. As\'i, todos los Elo de una misma comparaci\'on se calculan sobre las mismas tareas.
 
 \textbf{Robustez frente al ruido de etiquetado.}
-En AdaBoost, una etiqueta equivocada puede seguir ganando peso cuando los clasificadores predicen repetidamente la clase contraria.
-\cite{long-servedio2010} estudian un problema binario en el que una combinaci\'on lineal de reglas fijas clasifica correctamente con las etiquetas originales.
-Al invertir etiquetas al azar con la misma probabilidad para ambas clases y todos los ejemplos, la clase m\'as probable en cada punto se conserva si la probabilidad es menor que $1/2$.
-Aun as\'i, para los potenciales convexos que estudian, el voto ajustado con etiquetas contaminadas puede errar en la mitad de los casos al evaluarlo con las etiquetas originales.
+Una etiqueta incorrecta puede ganar peso en AdaBoost si los clasificadores predicen repetidamente la clase contraria. \cite{long-servedio2010} estudian la inversi\'on independiente de cada etiqueta binaria con la misma tasa $0<\eta<1/2$. Bajo ese ruido se conserva la clase m\'as probable en cada punto.
 
-\cite{mansour2023icml} vuelven a estudiar esa misma construcci\'on.
-En ella, muestran que una variante de MODABoost con \'arboles y una p\'erdida sim\'etrica recupera la clasificaci\'on correcta.
-Un \'arbol permite corregir regiones por separado, mientras que el voto lineal ajusta conjuntamente los pesos de las reglas.
-El ejemplo original conserva su validez para la clase de predictores que analiza.
-La comparaci\'on aclara por qu\'e importa la arquitectura al evaluar la tolerancia al ruido de una p\'erdida convexa.
+Para cada tasa y cada p\'erdida convexa y no creciente del margen que satisface su definici\'on~1, construyen cuatro ejemplos, tres distintos. Las etiquetas originales son separables con margen positivo mediante el voto lineal de dos reglas de puntuaci\'on fijas. Al ajustar sobre la distribuci\'on contaminada, tanto la minimizaci\'on global como el descenso por coordenadas con parada temprana fallan en dos de los cuatro ejemplos limpios (teorema~2). Un contraejemplo distinto extiende el l\'imite a la regularizaci\'on $\ell_1$ de los pesos del voto (teorema~3).
 
-\cite{mazuelas-alvarez2025neurips} proponen cambiar el criterio de ajuste con \emph{Robust Minimax Boosting} (RMBoost).
-El m\'etodo estima con qu\'e frecuencia aciertan las reglas base y admite un intervalo de incertidumbre alrededor de esas estimaciones.
-La calidad de una regla de predicci\'on se mide por el error que tendr\'ia con la distribuci\'on compatible m\'as desfavorable.
-El objetivo es elegir la regla que minimice ese error.
+\cite{mansour2023icml} vuelven a esa construcci\'on con MODABoost, que permite ajustar regiones por separado. Su variante con \'arboles recupera en una iteraci\'on la regla de Bayes, que predice la clase m\'as probable en cada punto (lema~8). La demostraci\'on usa una p\'erdida diferenciable, sim\'etrica y estrictamente propia. Esta \'ultima propiedad significa que la p\'erdida esperada se minimiza al predecir la probabilidad correcta. El enlace can\'onico traduce esa probabilidad a la escala de puntuaciones. El fallo con votos lineales se mantiene y los autores construyen casos en que persiste con p\'erdidas propias asim\'etricas (lemas~2--3). La recuperaci\'on depende de la clase de predictores y de las condiciones sobre la p\'erdida.
 
-El modelo admite que la probabilidad de invertir una etiqueta dependa de la observaci\'on y de su clase.
-Por ejemplo, los errores pueden concentrarse en una clase aunque el porcentaje global de etiquetas incorrectas sea el mismo que en un caso de ruido uniforme.
-En ese escenario, el efecto sobre los aciertos de las reglas base puede ser distinto.
-Las cotas sobre el error con etiquetas originales dependen del tipo de ruido y de la precisi\'on con que se estimen esos aciertos.
-Se formulan para una regla que puede asignar probabilidades a ambas clases.
+\cite{mazuelas-alvarez2025neurips} proponen \emph{Robust Minimax Boosting} (RMBoost). El m\'etodo estima el acuerdo medio de cada regla base con las etiquetas observadas. Como la estimaci\'on procede de una muestra finita, el m\'etodo admite distribuciones con acuerdos cercanos a los observados. Valora cada regla de predicci\'on por su error en el caso admisible m\'as desfavorable y elige la que minimiza ese error. El ruido puede depender de la observaci\'on y de su clase.
 
-En los experimentos se usa una regla determinista y se alteran solo las etiquetas de entrenamiento.
-En ocho tareas binarias, al invertir el $10\,\%$ de esas etiquetas de forma uniforme y sim\'etrica, el error medio de prueba aument\'o 1,71 puntos porcentuales con RMBoost y 3,88 con AdaBoost (tabla~4).
-Cada aumento se mide respecto al propio ajuste sin ruido a\~nadido.
-En ese punto de partida AdaBoost logr\'o un mejor rango medio.
-El menor aumento de RMBoost indica mayor estabilidad en ese experimento.
-Para elegir el modelo con mejores predicciones bajo ruido, interesa adem\'as el error final.
+El teorema~2 acota cu\'anto puede aumentar el error sobre las etiquetas originales respecto al de un RMBoost ideal que conoce los acuerdos de las reglas en la poblaci\'on sin contaminar. La cota es para la regla que asigna la clase al azar seg\'un las probabilidades del modelo y recoge errores de estimaci\'on, optimizaci\'on y contaminaci\'on. Para tasas medias inferiores a $1/2$, una cota alternativa incluye un t\'ermino por diferencias en la probabilidad de inversi\'on, que se anula bajo ruido uniforme y sim\'etrico.
+
+En ocho tareas binarias se eval\'ua la regla determinista por signo, con 100 particiones estratificadas y un 10\,\% de prueba. Solo se alteran las etiquetas de entrenamiento. Con ruido uniforme y sim\'etrico al 10\,\%, el error de prueba aumenta 1,71 puntos porcentuales en RMBoost y 3,88 en AdaBoost (tabla~4). Los errores medios aproximados, calculados a partir de la tabla~3, pasan del 17,9 al 19,7\,\% y del 18,3 al 22,3\,\%, respectivamente. El rango medio sin ruido a\~nadido favorece a AdaBoost (2,38 frente a 3,31). El deterioro, el error final y el rango por conjunto miden aspectos distintos.
+
+Al invertir las etiquetas del 20\,\% de las observaciones de entrenamiento con mayor margen seg\'un un LogitBoost ajustado en limpio, el deterioro medio es de 10,82 puntos en RMBoost y de 16,37 en AdaBoost (tabla~4 y ap\'endice~H). XGB-Quad, la variante de XGBoost con p\'erdida cuadr\'atica evaluada en el art\'iculo, pierde 1,65 puntos con el ruido uniforme al 10\,\% y 9,42 con el dirigido al 20\,\%. En ambos escenarios se deteriora menos que RMBoost, aunque parte de un peor rango medio sin ruido a\~nadido (6,00 frente a 3,31).
 
 \subsection{Conclusiones y l\'ineas abiertas}
 
-La interpretaci\'on de AdaBoost mediante una p\'erdida conecta la reponderaci\'on de ejemplos con el ajuste por etapas.
-Gradient Boosting extiende esa idea y permite usar \'arboles para aplicar correcciones distintas seg\'un los datos de entrada.
-La tabla~\ref{tab:boosting-sintesis} compara qu\'e decisi\'on modifica cada variante y de qu\'e depende su utilidad.
+La formulaci\'on mediante p\'erdidas conecta la reponderaci\'on de AdaBoost con el ajuste por etapas. Las variantes mejoran decisiones distintas, desde la selecci\'on de cortes hasta los datos que intervienen en cada correcci\'on (tabla~\ref{tab:boosting-sintesis}). Los GBDT siguen entre los m\'etodos competitivos en TabArena. Su posici\'on depende de la tarea y del ajuste, y combinar configuraciones puede mejorarla a cambio de mayor latencia. Los estudios de ruido muestran que la robustez depende de la p\'erdida, de la arquitectura y de c\'omo se corrompen las etiquetas. La elecci\'on del m\'etodo depende, por tanto, del tipo de datos, la calidad de las etiquetas y el coste asumible de ajustar y predecir.
 
 \begin{table}[htbp]
   \centering
   \setlength{\tabcolsep}{4pt}
   \renewcommand{\arraystretch}{1.2}
   \renewcommand{\tablename}{Tabla}
-  \caption{Decisiones de ajuste en tres variantes de GBDT.}
+  \caption{Decisiones de aprendizaje y l\'imites en la evoluci\'on del boosting. Elaboraci\'on propia.}
   \label{tab:boosting-sintesis}
-  \begin{tabular}{@{}p{0.20\linewidth}p{0.34\linewidth}p{0.40\linewidth}@{}}
+  \begin{tabular}{@{}p{0.22\linewidth}p{0.33\linewidth}p{0.39\linewidth}@{}}
     \hline
     \raggedright\textbf{M\'etodo y a\~no} &
-    \raggedright\textbf{Decisi\'on} &
-    \raggedright\textbf{Condici\'on relevante} \tabularnewline
+    \raggedright\textbf{Decisi\'on de aprendizaje} &
+    \raggedright\textbf{Condici\'on o l\'imite} \tabularnewline
     \hline
+    \raggedright AdaBoost (1997) &
+    \raggedright Qu\'e ejemplos y reglas pesan m\'as en cada ronda. &
+    \raggedright La p\'erdida exponencial amplifica errores con gran margen negativo. \tabularnewline
+    \raggedright Gradient Boosting / TreeBoost (2001) &
+    \raggedright Qu\'e correcci\'on aditiva reduce la p\'erdida y c\'omo aplicarla por hoja. &
+    \raggedright La familia base restringe las correcciones que se pueden representar. \tabularnewline
     \raggedright XGBoost (2016) &
-    \raggedright Cu\'ando dividir una hoja. &
-    \raggedright La mejora estimada debe compensar la penalizaci\'on por a\~nadir otra hoja. \tabularnewline
+    \raggedright Qu\'e corte mejora un objetivo regularizado de segundo orden. &
+    \raggedright La ganancia se estima con una aproximaci\'on local de la p\'erdida. \tabularnewline
     \raggedright LightGBM (2017) &
-    \raggedright Qu\'e datos procesar al buscar cortes. &
-    \raggedright El ahorro depende del muestreo de filas y de cu\'antas columnas pueden agruparse. \tabularnewline
+    \raggedright Qu\'e filas y columnas procesar al buscar cortes. &
+    \raggedright El ahorro depende de la muestra de filas y de la exclusividad de las columnas. \tabularnewline
     \raggedright CatBoost (2018) &
-    \raggedright Qu\'e informaci\'on usar para cada fila. &
-    \raggedright Las primeras filas tienen pocos antecedentes y los modelos auxiliares a\~naden coste. \tabularnewline
+    \raggedright Qu\'e informaci\'on interviene en la codificaci\'on y el ajuste de una fila. &
+    \raggedright Los prefijos cortos aportan menos informaci\'on y los predictores auxiliares a\~naden coste. \tabularnewline
     \hline
   \end{tabular}
 \end{table}
 
-Los GBDT siguen siendo competitivos en clasificaci\'on tabular.
-Las pruebas de XGBoost y LightGBM ilustran dos formas de estudiar el coste de construir \'arboles.
-La primera compara dos implementaciones y la segunda mide el efecto de activar dos t\'ecnicas en el mismo motor.
-Al comparar familias de modelos en TabArena se ampl\'ia la pregunta al coste de ajustar las configuraciones y de predecir con ellas.
-
-\cite{erickson2025neurips} plantean ampliar la evaluaci\'on a otros tama\~nos de muestra y a observaciones dependientes.
-Si hay varias filas del mismo paciente, por ejemplo, reservar pacientes completos para la prueba permitir\'ia comprobar c\'omo generaliza el modelo a personas nuevas.
-
-En robustez, los resultados dependen de c\'omo se producen los errores en las etiquetas y de la clase de predictores que se utiliza.
-A partir de los experimentos de \cite{mazuelas-alvarez2025neurips}, una l\'inea abierta es evaluar RMBoost con etiquetas de prueba auditadas cuando los errores de entrenamiento tienen un origen real.
-Una evaluaci\'on de ese tipo deber\'ia distinguir, cuando sea posible, si los errores se reparten entre las clases o se concentran en una de ellas.
-As\'i se podr\'ia comprobar en qu\'e condiciones se conserva la ventaja frente a AdaBoost.
-Tambi\'en queda abierta la b\'usqueda de procedimientos m\'as eficientes para resolver el objetivo minimax a gran escala.
+De esta revisi\'on se desprenden tres posibles l\'ineas de investigaci\'on.
+\begin{enumerate}
+  \item \textbf{Competitividad y generalizaci\'on.} Comprobar c\'omo cambia la posici\'on de los GBDT frente a redes y modelos fundacionales al variar el tama\~no de muestra y al evaluar sobre grupos o periodos reservados.
+  \item \textbf{Robustez y calidad de datos.} Cruzar p\'erdidas y arquitecturas para estimar c\'omo contribuye cada decisi\'on a la robustez. Evaluar el deterioro y el error final con ruido real o simulado y etiquetas de prueba auditadas.
+  \item \textbf{Eficiencia y escalabilidad.} Comprobar si se mantiene la ventaja de combinar configuraciones al igualar el presupuesto de ajuste y fijar un l\'imite com\'un de latencia. Comparar el rendimiento a distintos vol\'umenes de datos.
+\end{enumerate}
 
 \clearpage
