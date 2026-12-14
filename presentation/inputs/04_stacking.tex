@@ -1,6 +1,343 @@
 \section[\textit{Stacking} y \textit{cascading}]{\textit{Stacking}, \textit{cascading} y \textit{hybrid methods}}
 
-\begin{frame}{\textit{Stacking}, \textit{cascading} y \textit{hybrid methods}}
+% ---------------------------------------------------------------------------
+% 1. Stacking: cómo funciona
+\begin{frame}{\textit{Stacking}: un modelo aprende a combinar}
+  \fuente{wolpert1992,ting-witten1999}
   \centering
-  \emph{Contenido pendiente}
+  \begin{tikzpicture}[
+      font=\footnotesize, node distance=2mm and 6mm,
+      caja/.style={draw=structure.fg, rounded corners=2pt, minimum height=7mm,
+                   minimum width=19mm, align=center, inner sep=2pt},
+      llena/.style={caja, fill=structure.fg, text=white},
+      flecha/.style={-{Stealth[length=2mm]}, structure.fg}]
+    \node[llena] (D) {$\mathcal D$\\[-1mm]{\scriptsize $V$ pliegues}};
+    \node[caja, right=of D] (h2) {$h_2$: naive Bayes};
+    \node[caja, above=3mm of h2] (h1) {$h_1$: árbol};
+    \node[caja, below=3mm of h2] (hM) {$h_M$: $k$-NN};
+    \node[caja, right=of h2, minimum width=30mm] (z)
+      {Probabilidades \emph{out-of-fold}\\[-1mm]{\scriptsize de modelos que no vieron el ejemplo}};
+    \node[llena, right=of z] (meta) {Metamodelo\\[-1mm]{\scriptsize nivel 1}};
+    \node[caja, right=5mm of meta, minimum width=11mm] (H) {$H(x)$};
+    \foreach \h in {h1,h2,hM} {\draw[flecha] (D.east) -- (\h.west); \draw[flecha] (\h.east) -- (z.west);}
+    \draw[flecha] (z) -- (meta); \draw[flecha] (meta) -- (H);
+    \node[above=1mm of h1, font=\scriptsize\bfseries, text=structure.fg] {Nivel 0: modelos base};
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \raggedright\small
+  \begin{alertblock}{Por qué validación cruzada}
+    Si cada modelo predijera los ejemplos con los que se entrenó, el metamodelo se fiaría del que más memoriza.
+  \end{alertblock}
+
+  \note{[Portada] Hasta ahora, todos los métodos que hemos visto combinaban sus
+  modelos con una regla fija. En bagging y en random forest, los árboles votan
+  y todos valen lo mismo. En boosting, cada modelo tiene un peso, pero ese peso
+  es el mismo para todos los ejemplos. En este bloque eso cambia: la forma de
+  combinar se aprende de los datos, o depende del ejemplo que tenemos delante.
+  Veremos tres ideas: stacking, cascading y partir el espacio de entrada. Y
+  terminaremos con una comparativa y el que, para nosotros, es el mayor
+  desafío.
+  [Diapositiva] Empezamos por el stacking, que propuso Wolpert en 1992. En vez
+  de votar, entrenamos un segundo modelo que aprende a combinar a los demás.
+  [Esquema.] Tenemos los datos y varios modelos distintos, por ejemplo un
+  árbol, un naive Bayes y un k-NN: es el nivel cero. Cada modelo da su
+  predicción, y esas predicciones son la entrada del metamodelo, que forma el
+  nivel uno y da la respuesta final. [Recuadro rojo.] Si los modelos
+  predijeran los mismos ejemplos con los que se entrenaron, el que más
+  memoriza parecería el mejor, y el metamodelo se fiaría de él. Por eso se usa
+  validación cruzada: partimos los datos en V trozos, y cada ejemplo lo
+  predice un modelo entrenado sin él. Con esas predicciones se entrena el
+  metamodelo, y después los modelos base se vuelven a entrenar con todos los
+  datos.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% 2. Stacking: tres preguntas
+\begin{frame}{\textit{Stacking}: tres preguntas}
+  \fuente{ting-witten1999,dzeroski-zenko2004,vanderlaan2007}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}
+      \begin{block}{¿Qué recibe el metamodelo?}
+        \raggedright
+        Probabilidades de clase, no solo la clase.
+
+        \vspace{2mm}
+        \textit{``Es A'' con un 51\,\% no vale lo mismo que con un 99\,\%.}
+
+        \vspace{2mm}
+        Metamodelo: una regresión lineal por clase (MLR).
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{¿Supera al mejor modelo?}
+        \raggedright
+        Frente a elegir el mejor por validación cruzada (\textit{SelectBest}):
+        \begin{itemize}
+          \item Metamodelo lineal: apenas.
+          \item Árboles de modelos (SMM5): un 12,9\,\% menos de error relativo.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{block}{¿Hay garantías?}
+        \raggedright
+        \textit{Super learner}: al menos tan bueno como el mejor candidato.
+
+        \vspace{2mm}
+        {\color{red!70!black} Solo con muchos datos: la garantía es asintótica.}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \note{Quedan tres preguntas. [Primera caja.] ¿Qué le pasamos al metamodelo?
+  Ting y Witten recomiendan probabilidades, y no solo la clase, porque no es
+  lo mismo decir "es A" con un cincuenta y uno por ciento de seguridad que con
+  un noventa y nueve. Como metamodelo proponen una regresión lineal por cada
+  clase, con pesos no negativos, que se leen como la confianza en cada modelo.
+  Así superan a quedarse con el mejor modelo en nueve de diez conjuntos.
+  [Segunda caja.] ¿De verdad es mejor que el mejor modelo? Dzeroski y Zenko lo
+  comprobaron en treinta conjuntos. Frente al voto, el stacking lineal reduce
+  el error entre un quince y un veinte por ciento. Frente al mejor modelo,
+  apenas. Con árboles que tienen una regresión en cada hoja, el error baja
+  casi un trece por ciento en términos relativos.
+  [Tercera caja.] ¿Hay garantías? El super learner demuestra que, con muchos
+  datos, el stacking es al menos tan bueno como el mejor de sus modelos. En
+  sus simulaciones, el error relativo baja de cero coma cuarenta y tres a cero
+  coma veintidós. Pero es una garantía asintótica: con pocos datos, no nos
+  dice nada.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% 3. Cascading para acertar más
+\begin{frame}{\textit{Cascading} (1): para acertar más}
+  \fuente{gama-brazdil2000,zhou-feng2019}
+  \centering
+  \begin{tikzpicture}[font=\small, node distance=5mm,
+      c/.style={draw=structure.fg, rounded corners=2pt, minimum height=8mm, inner sep=3pt},
+      cl/.style={c, fill=structure.fg, text=white},
+      f/.style={-{Stealth[length=2mm]}, structure.fg}]
+    \node[c] (x) {$x$};
+    \node[cl, right=of x] (a) {$h_1$: naive Bayes};
+    \node[c, right=of a] (xp) {$[\,x,\ p_{h_1}(x)\,]$};
+    \node[cl, right=of xp] (b) {$h_2$: árbol};
+    \node[c, right=of b] (y) {$\hat y$};
+    \draw[f] (x) -- (a); \draw[f] (a) -- (xp); \draw[f] (xp) -- (b); \draw[f] (b) -- (y);
+    \draw[f, dashed] (x.south) -- ++(0,-6mm) -| (xp.south);
+    \node[below=7mm of a, font=\scriptsize] {los atributos originales siguen};
+  \end{tikzpicture}
+
+  \vspace{1mm}
+  \raggedright\small
+  \begin{itemize}
+    \item Los modelos van en fila: cada uno recibe los datos originales y las probabilidades del anterior.
+    \item A diferencia del \textit{stacking}, sin validación cruzada: más rápido, pero esas probabilidades son optimistas.
+    \item Árbol tras naive Bayes: error medio del 15,98\,\% al \textbf{13,44\,\%}.
+    \item La idea sigue viva en sistemas que apilan capas de modelos: \textit{deep forest}, AutoGluon.
+  \end{itemize}
+
+  \note{La segunda idea es el cascading, y la misma palabra se usa para dos cosas
+  distintas. La primera busca acertar más. [Esquema.] Los modelos se ponen en
+  fila, y cada uno recibe los datos originales más las probabilidades del
+  anterior; la flecha de abajo indica que los atributos originales no se
+  pierden. A diferencia del stacking, no usa validación cruzada: es más
+  rápido, pero esas probabilidades son algo optimistas. Gama y Brazdil ponen
+  un naive Bayes delante de un árbol, y en veintiséis conjuntos el error medio
+  del árbol baja del dieciséis al trece coma cuatro por ciento. Hoy la idea
+  sigue viva en sistemas que apilan capas de modelos, como deep forest y
+  AutoGluon, que en un benchmark de treinta y nueve conjuntos quedó primero
+  entre los sistemas de AutoML.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% 4. Cascading para gastar menos
+\begin{frame}{\textit{Cascading} (2): para gastar menos}
+  \fuente{viola-jones2004,chen2024}
+  \centering
+  \begin{tikzpicture}[font=\small, node distance=8mm,
+      c/.style={draw=structure.fg, rounded corners=2pt, minimum height=8mm, minimum width=18mm, inner sep=3pt},
+      f/.style={-{Stealth[length=2mm]}, structure.fg},
+      s/.style={-{Stealth[length=2mm]}, green!50!black}]
+    \node[c, minimum width=0mm] (x) {$x$};
+    \node[c, right=of x, fill=structure.fg!15] (a) {Barato};
+    \node[c, right=of a, fill=structure.fg!35] (b) {Medio};
+    \node[c, right=of b, fill=structure.fg!60, text=white] (cc) {Caro};
+    \draw[f] (x) -- (a);
+    \draw[f] (a) -- node[above, font=\scriptsize] {duda} (b);
+    \draw[f] (b) -- node[above, font=\scriptsize] {duda} (cc);
+    \foreach \n in {a,b,cc} {\draw[s] (\n.south) -- ++(0,-6mm) node[below, font=\scriptsize] {seguro: responde};}
+  \end{tikzpicture}
+
+  \vspace{1mm}
+  \raggedright\small
+  \begin{itemize}
+    \item Responde primero un modelo barato; si duda, pasa el ejemplo al siguiente.
+    \item Detector de caras de Viola y Jones: descarta enseguida las zonas sin cara.
+    \item Modelos de lenguaje (FrugalGPT): iguala a GPT-4 con un \textbf{98,3\,\%} menos de coste.
+  \end{itemize}
+
+  \vspace{0mm}
+  \begin{alertblock}{Condición}
+    Solo funciona si el modelo sabe cuándo está dudando.
+  \end{alertblock}
+
+  \note{La segunda busca gastar menos. [Esquema.] Primero responde un modelo
+  barato. Si está seguro, terminamos ahí; si duda, pasamos el ejemplo a otro
+  más caro. El ejemplo clásico es el detector de caras de Viola y Jones: la
+  mayoría de las zonas de una imagen claramente no tienen una cara, las
+  primeras etapas las descartan enseguida y el modelo caro solo mira unas
+  pocas. Hoy se hace lo mismo con modelos de lenguaje: FrugalGPT pregunta
+  primero a un modelo barato y, en un conjunto de titulares, iguala a GPT-4
+  con un noventa y ocho por ciento menos de coste. [Recuadro rojo.] Todo
+  depende de una condición: el modelo tiene que saber cuándo está dudando. Si
+  se cree seguro y se equivoca, la cascada no lo corrige.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% 5. Clasificadores híbridos
+\begin{frame}{Partir el espacio (1): clasificadores híbridos}
+  \fuente{kohavi1996,landwehr2005}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.45\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\footnotesize, level distance=13mm,
+          level 1/.style={sibling distance=26mm},
+          level 2/.style={sibling distance=14mm},
+          n/.style={draw=structure.fg, rounded corners=2pt, inner sep=3pt, align=center},
+          h/.style={n, fill=structure.fg, text=white},
+          edge from parent/.style={draw=structure.fg, -{Stealth[length=1.6mm]}}]
+        \node[n] {¿$x_1 > a$?}
+          child {node[n] {¿$x_2 > b$?}
+            child {node[h] {NB}}
+            child {node[h] {NB}}}
+          child {node[h] {NB}};
+      \end{tikzpicture}
+
+      \vspace{2mm}
+      {\scriptsize Pocas preguntas arriba; un modelo pequeño en cada hoja.}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \small\raggedright
+      \begin{itemize}
+        \item El árbol divide los datos; cada hoja tiene un modelo, no una respuesta fija.
+        \item \textbf{NBTree}: naive Bayes en las hojas. Acierto medio del \textbf{84,5\,\%} frente al 81,9\,\% del árbol solo.
+        \item \textbf{LMT}: regresión logística en las hojas; cada hoja parte de lo aprendido por su nodo padre.
+        \item Es un único modelo: más fácil de interpretar.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \note{La tercera idea es partir el espacio: en vez de usar todos los modelos
+  igual en todas partes, decidimos quién responde en cada zona. Hay tres
+  formas de hacerlo. La primera son los clasificadores híbridos. [Árbol.] Un
+  árbol divide los datos con unas pocas preguntas, y en cada hoja no hay una
+  respuesta fija, sino un modelo pequeño. NBTree, de Kohavi, pone un naive
+  Bayes en cada hoja, y acierta de media un ochenta y cuatro y medio por
+  ciento, frente a casi un ochenta y dos del árbol solo. LMT pone una
+  regresión logística en cada hoja, y cada hoja no empieza de cero: parte de
+  lo que aprendió su nodo padre y solo lo ajusta con sus datos. Además, el
+  árbol se poda, a veces hasta quedarse en la raíz, es decir, en una
+  regresión logística. Al final es un único modelo, y por eso es más fácil de
+  interpretar que un conjunto.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% 6. Selección dinámica y mixture of experts
+\begin{frame}{Partir el espacio (2): selección dinámica y \textit{mixture of experts}}
+  \fuente{cruz2018,jacobs1991,fedus2022}
+  \footnotesize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Selección dinámica}
+        \centering
+        \begin{tikzpicture}[font=\scriptsize]
+          \foreach \p in {(0.2,0.3),(0.9,0.1),(1.6,0.5),(0.4,1.1),(2.0,1.2),(1.2,1.5),(2.4,0.3),(0.1,1.6)}
+            \fill[structure.fg!40] \p circle (1.2pt);
+          \draw[structure.fg, dashed] (1.15,0.75) circle (6mm);
+          \fill[red!70!black] (1.15,0.75) circle (2pt);
+          \foreach \p in {(1.0,0.45),(1.45,0.9),(0.85,0.95)}
+            \fill[structure.fg] \p circle (1.5pt);
+          \node[right, align=left] at (2.6,0.9) {vecinos del\\ejemplo nuevo};
+        \end{tikzpicture}
+        \raggedright
+        \begin{itemize}
+          \item Región de competencia: los $k$ vecinos en un conjunto de validación.
+          \item OLA, KNORA-E/U; META-DES aprende quién es competente.
+          \item META-DES.Oracle: 83,9\,\% frente a 80,8\,\% de \textit{random forest} (30 conjuntos).
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\textit{Mixture of experts}}
+        \centering
+        \[P(c\mid x)=\sum_{m=1}^{M} g_m(x)\,P_m(c\mid x)\]
+        \raggedright
+        \begin{itemize}
+          \item La puerta $g$ decide el peso de cada experto en cada ejemplo.
+          \item Puerta y expertos se entrenan \textbf{a la vez}: cada experto se especializa.
+          \item En LLMs grandes se activan pocos expertos, o uno.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \note{[Columna izquierda.] La segunda forma es la selección dinámica. Los
+  modelos ya están entrenados y se reserva un conjunto de validación
+  etiquetado. Para cada ejemplo nuevo, el punto rojo, se define su región de
+  competencia con sus k vecinos más cercanos en ese conjunto, y se mide cómo
+  acierta cada modelo en ella. OLA se queda con el modelo con más aciertos;
+  KNORA-E conserva los que aciertan todos los vecinos, y KNORA-U da a cada
+  modelo un voto por vecino acertado. META-DES entrena un metamodelo que
+  predice si cada modelo será competente para ese ejemplo: lleva la idea del
+  stacking a la selección. Cruz y colaboradores compararon dieciocho técnicas
+  en treinta conjuntos, con cien perceptrones generados con bagging. La mejor,
+  META-DES.Oracle, acierta un ochenta y tres coma nueve por ciento, frente al
+  ochenta coma ocho de random forest; ojo, el SVM de la comparación se ajustó
+  y los perceptrones no.
+  [Columna derecha y fórmula.] La tercera es el mixture of experts: una
+  puerta, la g de la fórmula, decide el peso de cada experto en cada ejemplo.
+  A diferencia de la selección dinámica, puerta y expertos se entrenan a la
+  vez, y cada experto se especializa en una región. Hoy se usa en modelos de
+  lenguaje muy grandes activando solo unos pocos expertos, o uno, como el
+  Switch Transformer, para tener muchos parámetros sin multiplicar el
+  cálculo.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% 7. Comparativa y mayor desafío
+\begin{frame}{Comparativa y mayor desafío}
+  \sintesis{ting-witten1999,vanderlaan2007,gama-brazdil2000,kohavi1996,cruz2018,jacobs1991,ovadia2019}
+  \centering\footnotesize
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Método} & \textbf{Cómo combina} & \textbf{Limitación}\\
+    \midrule
+    \textit{Stacking} & Metamodelo sobre probabilidades \textit{out-of-fold} & Apenas gana a elegir el mejor modelo\\
+    \textit{Super learner} & \textit{Stacking} con garantía teórica & Solo asintótica; pesos inestables\\
+    \textit{Cascade generalization} & En fila, ampliando atributos & Sin validación cruzada\\
+    Híbridos & Árbol con un modelo por hoja & Criterios de parada heurísticos\\
+    Selección dinámica & Los mejores en el vecindario & Vecinos poco fiables en alta dimensión\\
+    \textit{Mixture of experts} & Puerta aprendida & Elegir cuántos expertos\\
+    \bottomrule
+  \end{tabularx}
+
+  \vspace{3mm}
+  \begin{alertblock}{Mayor desafío}
+    \raggedright
+    Decidir en cada caso qué modelos usar y cuánto cómputo gastar, con una confianza que siga siendo fiable aunque cambien los datos.
+  \end{alertblock}
+
+  \note{Esta tabla resume el bloque, y lo importante es que ningún método gana
+  siempre. [Columna de limitaciones.] El stacking supera al voto, pero le
+  cuesta ganar al mejor modelo. El super learner tiene garantía, pero solo con
+  muchos datos. El cascading es rápido, a cambio de no usar validación
+  cruzada. Los híbridos dan un solo modelo, pero hay que decidir cuándo dejar
+  de dividir. La selección dinámica depende de que los vecinos sean fiables. Y
+  en el mixture of experts hay que elegir cuántos expertos poner. [Recuadro
+  rojo.] Casi todos comparten un problema: necesitan saber cuánto fiarse de
+  cada modelo, y esa confianza se estropea cuando los datos cambian. Por eso,
+  para nosotros, el mayor desafío es decidir en cada caso qué modelos usar y
+  cuánto gastar, con una confianza que siga siendo fiable aunque cambien los
+  datos. Gracias.}
 \end{frame}
