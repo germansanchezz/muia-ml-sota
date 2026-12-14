@@ -122,4 +122,15 @@ Machine Learning}
 \input{\slidesdir/03_boosting}
 \input{\slidesdir/04_stacking}
 
+\appendix
+\begin{frame}[t,plain,noframenumbering,allowframebreaks]{Referencias}
+  \renewcommand*{\bibfont}{\fontsize{4.5pt}{5.5pt}\selectfont}
+  \setlength{\bibitemsep}{0.5mm}
+  \setbeamertemplate{bibliography item}{%
+    \raisebox{-1.75pt}{\scalebox{0.5}{\pgfuseimage{beamericonarticle}}}}
+  \setbeamercolor{bibliography entry location}{fg=black!75}
+  \setbeamercolor{bibliography entry note}{fg=black!75}
+  \printbibliography[heading=none]
+\end{frame}
+
 \end{document}

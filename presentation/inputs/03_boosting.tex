@@ -1,6 +1,287 @@
 \section{\textit{Boosting}}
 
-\begin{frame}{\textit{Boosting}}
+% Citas narrativas con el formato de autores del documento escrito.
+\newcommand{\boostingcite}[1]{%
+  \begingroup
+  \AtNextCite{\defcounter{maxnames}{2}}%
+  \csdef{lbx@finalnamedelim}##1{\addspace and\space}%
+  \DeclareNameFormat{labelname}{%
+    \usebibmacro{name:family}{\namepartfamily}{\namepartgiven}{\namepartprefix}{\namepartsuffix}%
+    \usebibmacro{name:andothers}}%
+  \textcite{#1}%
+  \endgroup}
+
+\begin{frame}{Fundamentos y AdaBoost}
+  \small
+  \concepto{Aprendizaje débil y fuerte \enspace\boostingcite{schapire1990}}{En PAC,
+    superar al azar bajo cualquier distribución permite combinar aprendices
+    débiles hasta alcanzar el error y la confianza requeridos.}
+
+  \begin{block}{AdaBoost \enspace\small\boostingcite{freund-schapire1997}}
+    Cada ronda ajusta un clasificador con los pesos actuales. Los ejemplos
+    mal clasificados ganan peso y los clasificadores con menor error
+    ponderado pesan más en el voto.
+  \end{block}
+
   \centering
-  \emph{Contenido pendiente}
+  \[
+    F_m(x)=F_{m-1}(x)+\alpha_m h_m(x)
+    \qquad
+    w_i^{(m+1)}\propto \exp\bigl(-y_i F_m(x_i)\bigr).
+  \]
+  \boostingcite{friedman-hastie-tibshirani2000} vinculan estos pesos
+  con la pérdida exponencial.\par
+\end{frame}
+
+\begin{frame}{Gradient Boosting y TreeBoost \enspace{\normalsize\boostingcite{friedman2001}}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \small
+      \concepto{Pseudorresiduo}{El gradiente negativo da la dirección de
+        corrección de cada puntuación.}
+      \[
+        r_{im}=-\left.\frac{\partial L(y_i,s)}{\partial s}
+                \right|_{s=F_{m-1}(x_i)} .
+      \]
+      \concepto{Actualización}{Se ajusta \(h_m\) a los pseudorresiduos.
+        La pérdida original fija el paso \(\rho_m\) y \(\nu\) lo reduce.}
+      \[
+        F_m(x)=F_{m-1}(x)+\nu\rho_m h_m(x).
+      \]
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \concepto{TreeBoost}{Los pseudorresiduos guían los cortes del árbol.}
+      \centering
+      \begin{tikzpicture}[font=\small,
+          box/.style={draw=structure.fg, rounded corners=2pt,
+            align=center, inner sep=4pt},
+          branch/.style={structure.fg,-{Stealth[length=1.6mm]}}]
+        \node[box] (split) at (0,0) {\(x_j\le t\)};
+        \node[box,fill=structure.fg!12] (left) at (-1.25,-1.25)
+          {Hoja 1\\Bajar \(F\)};
+        \node[box,fill=structure.fg!12] (right) at (1.25,-1.25)
+          {Hoja 2\\Subir \(F\)};
+        \draw[branch] (split) -- node[above left,font=\scriptsize] {sí} (left);
+        \draw[branch] (split) -- node[above right,font=\scriptsize] {no} (right);
+      \end{tikzpicture}
+      \par\vspace{2mm}
+      {\small Cada hoja ajusta su incremento con la pérdida original.
+        El conjunto de árboles ajustados por gradiente se conoce como GBDT.\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{XGBoost \enspace{\normalsize\boostingcite{chen-guestrin2016kdd}}}
+  \concepto{Objetivo de segundo orden}{La pendiente \(g_i\) y la curvatura
+    \(H_i\) aproximan la pérdida al añadir \(f\). Se penalizan el número
+    de hojas \(J\) y sus valores \(\mathbf w\).}
+  \[
+    \widetilde{\mathcal L}(f)
+    =\sum_i\left[g_i f(x_i)+\tfrac12 H_i f(x_i)^2\right]
+     +\gamma J+\tfrac{\lambda}{2}\lVert\mathbf w\rVert_2^2 .
+  \]
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \small
+      \concepto{Ganancia de un corte}{Compara la pérdida regularizada de
+        la hoja original con la de sus dos hijas.}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \small
+      \concepto{Cortes candidatos}{La búsqueda aproximada usa cuantiles
+        ponderados por \(H_i\). Para valores ausentes, elige la rama de mayor ganancia.}
+    \end{column}
+  \end{columns}
+
+  \begin{block}{Higgs-1M con búsqueda exacta (tabla 3)}
+    \small
+    XGBoost y \texttt{scikit-learn} tardan \textbf{0,6841 y 28,51 s/árbol},
+    respectivamente. Sus AUC de prueba son 0,8304 y 0,8302.
+  \end{block}
+\end{frame}
+
+\begin{frame}{LightGBM \enspace{\normalsize\boostingcite{ke2017nips}}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \small
+      \begin{block}{GOSS reduce las filas del histograma}
+        Conserva las filas de mayor \(\lvert g_i\rvert\). Muestrea el resto
+        y repondera esa muestra al estimar la ganancia.
+      \end{block}
+      Calcula los gradientes de todas las filas.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \begin{block}{EFB agrupa columnas dispersas}
+        Agrupa columnas cuyos valores no nulos rara vez coinciden por fila.
+        Cada una usa intervalos propios del histograma común.
+      \end{block}
+      Las columnas densas limitan el ahorro.
+    \end{column}
+  \end{columns}
+
+  \medskip
+  \centering
+  \textbf{Allstate con el mismo motor de histogramas}\par
+  \smallskip
+  {\small
+    \begin{tabular}{@{}lrrr@{}}
+      \toprule
+      & Motor base & Con EFB & Con EFB y GOSS\\
+      \midrule
+      Tiempo por iteración (s) & 6,07 & 0,71 & \textbf{0,28}\\
+      \bottomrule
+    \end{tabular}\par
+    \smallskip
+    Motor base y EFB + GOSS obtuvieron 0,6093 de AUC de prueba (tablas 2--3).\par
+  }
+\end{frame}
+
+\begin{frame}{CatBoost \enspace{\normalsize\boostingcite{prokhorenkova2018neurips}}}
+  \centering
+  \begin{tikzpicture}[font=\small,
+      box/.style={draw=structure.fg,rounded corners=2pt,inner sep=5pt},
+      link/.style={structure.fg,-{Stealth[length=2mm]}}]
+    \node[box,fill=structure.fg!12] (prefix) {Filas anteriores en la permutación};
+    \node[box,right=12mm of prefix] (current) {Fila \(i\)};
+    \draw[link] (prefix) -- (current);
+  \end{tikzpicture}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Estadísticas objetivo ordenadas}
+        La codificación usa las etiquetas previas de la misma categoría
+        y un valor de referencia. Así, una categoría única no revela \(y_i\).
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\textit{Ordered Boosting}}
+        Predice con un modelo entrenado en filas anteriores para reducir
+        el \emph{prediction shift} entre entrenamiento y datos nuevos.
+        El gradiente sí usa \(y_i\).
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \smallskip
+  \raggedright\small
+  En \emph{Internet}, con la misma codificación, \emph{Plain} obtuvo
+  una pérdida logarítmica un \textbf{3,9\,\% mayor} que \emph{Ordered} (tabla 3).
+\end{frame}
+
+\begin{frame}{Los GBDT en TabArena \enspace{\normalsize\boostingcite{erickson2025neurips}}}
+  \small
+  \textbf{51 tareas tabulares i.i.d.} El Elo resume victorias, empates
+  y derrotas entre pares de modelos.
+
+  \smallskip
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.37\textwidth}
+      \centering
+      \textbf{Configuraciones combinadas}\par\smallskip
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        \textbf{Modelo} & \textbf{Elo global}\\
+        \midrule
+        RealMLP  & 1564\\
+        TabM     & 1541\\
+        \textbf{LightGBM} & \textbf{1527}\\
+        CatBoost & 1482\\
+        XGBoost  & 1440\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \begin{block}{Una sola configuración ajustada}
+        CatBoost lidera con \textbf{1469 Elo}.
+      \end{block}
+      \begin{block}{LightGBM al combinar configuraciones}
+        \begin{tabular}{@{}lrr@{}}
+          & \textbf{Una} & \textbf{Varias}\\
+          Elo global & 1446 & \textbf{1527}\\
+          Latencia mediana (s/1000 ejemplos) & 0,33 & \textbf{2,64}\\
+        \end{tabular}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \medskip
+  {\small TabPFNv2 lidera en los 33 conjuntos compatibles con sus límites.\par}
+\end{frame}
+
+\begin{frame}{Robustez frente al ruido de etiquetado}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \footnotesize
+      \concepto{\boostingcite{long-servedio2010}}{En su contraejemplo, el
+        voto lineal con pérdida convexa decreciente falla en el 50\,\%
+        sobre etiquetas limpias tras el ajuste con ruido simétrico.}
+      \concepto{\boostingcite{mansour2023icml}}{En ese ejemplo, MODABoost
+        recupera las clases con árboles y una pérdida simétrica.}
+      \concepto{\boostingcite{mazuelas-alvarez2025neurips}}{RMBoost minimiza
+        el error en la peor distribución compatible con los acuerdos
+        estimados entre reglas y etiquetas.}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \footnotesize
+      {\small\textbf{Error de prueba en ocho tareas binarias}\par}
+      Ruido añadido al entrenamiento (tablas 3 y 4).\par
+      \smallskip
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        & \textbf{Error aprox. (\%)} &
+          \multicolumn{2}{c@{}}{\textbf{Aumento (pp)}}\\
+        \cmidrule(lr){2-2}\cmidrule(l){3-4}
+        \textbf{Método} & \shortstack{Sin ruido\\añadido} &
+                         \shortstack{Uniforme\\10\,\%} &
+                         \shortstack{Dirigido\\20\,\%}\\
+        \midrule
+        \textbf{RMBoost} & 17,9 & \textbf{1,71} & \textbf{10,82}\\
+        AdaBoost        & 18,3 & 3,88 & 16,37\\
+        XGB-Quad        & 21,4 & 1,65 & 9,42\\
+        \bottomrule
+      \end{tabular}
+      \par\smallskip
+      El ruido dirigido invierte las etiquetas de mayor margen según
+      LogitBoost ajustado en limpio.\par
+      \smallskip
+      \textbf{Error final con ruido uniforme (tabla 3).}
+      19,7\,\% en RMBoost frente a 22,3\,\% en AdaBoost.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Conclusiones y líneas futuras}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.21\textwidth}
+      >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Método y año} & \textbf{Decisión de aprendizaje} & \textbf{Límite}\\
+    \midrule
+    AdaBoost (\citeyear{freund-schapire1997}) & Repondera con pérdida exponencial.
+      & Amplifica errores de margen negativo.\\
+    Gradient Boosting / TreeBoost (\citeyear{friedman2001}) & Gradiente y corrección por hoja.
+      & El aprendiz base limita la corrección.\\
+    XGBoost (\citeyear{chen-guestrin2016kdd}) & Cortes con curvatura y penalización.
+      & Ganancia con aproximación local.\\
+    LightGBM (\citeyear{ke2017nips}) & Muestrea filas y agrupa columnas.
+      & Ahorro según muestreo y exclusividad.\\
+    CatBoost (\citeyear{prokhorenkova2018neurips}) & Orden de filas al codificar y ajustar.
+      & Prefijos cortos y coste auxiliar.\\
+    \bottomrule
+  \end{tabularx}
+
+  \medskip
+  \begin{tabularx}{\textwidth}{@{}*{3}{>{\raggedright\arraybackslash}X}@{}}
+    \textcolor{structure.fg}{\textbf{Competitividad y generalización}} &
+    \textcolor{structure.fg}{\textbf{Robustez y calidad de datos}} &
+    \textcolor{structure.fg}{\textbf{Eficiencia y escalabilidad}}\\
+    Comparar con redes y modelos fundacionales en grupos o periodos reservados. &
+    Cruzar pérdidas y arquitecturas. Auditar etiquetas de prueba. &
+    Igualar presupuestos de ajuste y latencia al variar el volumen de datos.
+  \end{tabularx}
 \end{frame}
