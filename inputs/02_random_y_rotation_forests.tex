@@ -10,6 +10,8 @@ b\'usqueda.
 \subsection{\emph{Random forests}}
 \label{subsec:rf}
 
+\subsubsection{Fundamentos y l\'{\i}mites te\'oricos}
+
 \emph{Random forest} \citep{breiman2001} lleva m\'as lejos la idea del
 \emph{bagging}: cada \'arbol se entrena con una muestra bootstrap, crece sin
 podar y, en cada nodo, busca el mejor corte solo entre $m_{\text{try}}$
@@ -42,6 +44,8 @@ $N$ o hay que cambiar el remuestreo, por ejemplo submuestreando. No
 contradice los resultados con submuestreo, pero cuestiona la configuraci\'on
 por defecto.
 
+\subsubsection{Aleatorizaci\'on, regularizaci\'on y sesgo}
+
 Sobre el papel de $m_{\text{try}}$ hay dos explicaciones que compiten.
 \citet{mentch2020randomization} miden la complejidad del modelo con los
 grados de libertad efectivos,
@@ -66,6 +70,8 @@ mecanismos pueden coexistir: cuando domina el ruido, la aleatorizaci\'on
 regulariza; ante se\~nales que la construcci\'on voraz no detecta, reduce
 tambi\'en el sesgo. Queda abierto qu\'e propiedades de los datos permiten
 anticipar cu\'al de los dos predomina.
+
+\subsubsection{Hiperpar\'ametros y rendimiento experimental}
 
 La relevancia de $m_{\text{try}}$ se observa tambi\'en en la pr\'actica.
 La revisi\'on de \citet{probst2019hyperparameters} recoge un estudio previo
@@ -145,7 +151,7 @@ de complejidad de los datos.
 \begin{table}[ht]
   \centering
   \small
-  \caption{Evidencia experimental sobre \emph{rotation forest}.}
+  \caption{Evidencia experimental y comparativas de los m\'etodos estudiados.}
   \label{tab:evidencia-rotation}
   \begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm}
                   >{\raggedright\arraybackslash}p{1.8cm}
@@ -156,7 +162,7 @@ de complejidad de los datos.
     \hline
     \citet{rodriguez2006rotation} & 33 UCI & Propone el m\'etodo; gana a RF y AdaBoost & 10 \'arboles; datos peque\~nos \\
     \citet{bagnall2020rotation} & 39 UCI & Gana a rivales ajustados; el PCA es la clave & \emph{Preprint}; solo continuas \\
-    
+
     \citet{juezgil2021rotation} & 6 grandes & Escala a 11 millones de casos & RF rival sin ajustar \\
     \citet{ramirezsanz2026semi} & 54 UCI & Versi\'on semisupervisada & Mejora no significativa \\
     \citet{rauniyar2026jacobian} & 15 + 5 & Compara RotF, SPORF, RF, XGBoost & Pocos conjuntos; sin contrastes en la comparativa principal \\
@@ -226,13 +232,7 @@ que la funci\'on depende solo de $r$ direcciones y que el error al estimar
 ese subespacio decrece lo bastante r\'apido, demuestra una cota de riesgo cuya tasa
 principal, $N^{-2/(2+r)}$, depende de $r$ y no de $p$. Hay que leerlo con cautela: pocos conjuntos, sin contrastes estad\'{\i}sticos en la comparaci\'on
 principal entre clasificadores, y la transformaci\'on depende de que el bosque previo estime bien
-los gradientes. Nuestro an\'alisis de su tabla por conjuntos, hecho con los valores
-redondeados a tres decimales, muestra que \emph{rotation forest} supera a
-\emph{random forest} en 10 de los 15 conjuntos y a XGBoost en 9. Si se
-excluye cada conjunto por turno, su ventaja media de kappa sobre XGBoost
-(0,0062) oscila entre $-0{,}0003$ y 0,0091, y solo cambia de signo al quitar
-satimage, donde obtiene 0,840 frente a 0,743: con ese redondeo el signo
-de $-0{,}0003$ no es fiable, pero la ventaja pr\'acticamente desaparece.
+los gradientes.
 
 Los dos estudios permiten matizar el papel del PCA. En JARF, un \'unico PCA
 global antes del bosque empeora a \emph{random forest}; en la ablaci\'on de
@@ -242,19 +242,7 @@ global antes del bosque empeora a \emph{random forest}; en la ablaci\'on de
 que la partici\'on en bloques explique por s\'{\i} sola la mejora y sugieren
 que parte del beneficio podr\'{\i}a venir de usar transformaciones distintas
 en cada \'arbol, pero los protocolos (m\'etricas, conjuntos, implementaciones)
-son distintos y no permiten separar los dos efectos. Los bloques tienen,
-adem\'as, un l\'{\i}mite en alta dimensi\'on que no hemos visto discutido. Si la
-frontera combina dos variables relevantes, el PCA solo puede mezclarlas
-cuando caen en el mismo grupo. Suponiendo particiones uniformes en grupos
-disjuntos de tama\~no $m$ (con $p$ divisible por $m$) e independientes
-entre \'arboles, eso ocurre en un \'arbol con probabilidad $(m-1)/(p-1)$, y
-en al menos uno de $L$ \'arboles con
-$P = 1-\big(1-\frac{m-1}{p-1}\big)^{L}$ (c\'alculo propio). Con $m=3$ y $L=200$, $P$ baja del 73,9\,\% con
-$p=300$ al 12,5\,\% con $p=3000$. Compartir grupo no garantiza encontrar la
-direcci\'on, pero con muchas variables disminuye la
-probabilidad de representar con un solo corte oblicuo una combinaci\'on
-concreta de variables relevantes, que el \'arbol tendr\'a que aproximar con
-varios cortes.
+son distintos y no permiten separar los dos efectos.
 
 \subsection{Conclusiones y l\'{\i}neas futuras}
 \label{subsec:rf-conclusiones}
@@ -282,9 +270,9 @@ abiertas, que combinan lo que se\~nalan los trabajos revisados con lo que
         procede de reducir la varianza, el sesgo o ambos
         \citep{mentch2020randomization,liu2024randomization}, y la
         configuraci\'on por defecto podr\'{\i}a ser inconsistente
-        \citep{chetverikov2026inconsistency}. En \emph{rotation forest}, hay
-        una cota de riesgo para rotaciones supervisadas
-        \citep{rauniyar2026jacobian}, pero no para el PCA por bloques, al que
+        \citep{chetverikov2026inconsistency}. JARF dispone de una cota de riesgo bajo ciertas hip\'otesis
+        \citep{rauniyar2026jacobian}, pero no hemos encontrado una garant\'{\i}a
+        equivalente para el PCA por bloques de \emph{rotation forest}, al que
         apunta la ablaci\'on \citep{bagnall2020rotation}.
   \item \textbf{\textquestiondown Cu\'ando compensa transformar el espacio?}
         Falta una evaluaci\'on controlada que a\'{\i}sle el efecto de la
@@ -292,7 +280,7 @@ abiertas, que combinan lo que se\~nalan los trabajos revisados con lo que
         categ\'oricas en cada estrategia
         \citep{bagnall2020rotation,tomita2020sparse,rauniyar2026jacobian};
         las medidas de complejidad que usan \citet{ramirezsanz2026semi}
-        podr\'{\i}an servir para anticiparlo. 
+        podr\'{\i}an servir para anticiparlo.
   \item \textbf{\textquestiondown Siguen siendo competitivos?} Las
         comparaciones de \emph{rotation forest} con \emph{gradient boosting}
         ajustado son peque\~nas o solo con variables continuas

@@ -160,8 +160,8 @@
 \end{frame}
 
 % ---------------------------------------------------------------------
-\begin{frame}{JARF: transformaciones supervisadas}
-  \fuente{rauniyar2026jacobian}
+\begin{frame}{JARF y el papel del PCA}
+  \fuente{rauniyar2026jacobian,bagnall2020rotation}
 
   Aprende \textbf{una} transformación lineal supervisada para todo el
   bosque, con los gradientes estimados de un \textit{random forest}
@@ -180,7 +180,7 @@
     \begin{column}{0.53\textwidth}
       \centering
       \small Clasificación: kappa medio\\[1mm]
-      \begin{tikzpicture}[x=26cm,y=0.42cm]
+      \begin{tikzpicture}[x=26cm,y=0.36cm]
         \draw (0.68,0.3) -- (0.82,0.3);
         \foreach \v in {0.70,0.75,0.80}
           \draw (\v,0.4) -- (\v,0.2) node[below] {\tiny \v};
@@ -193,6 +193,12 @@
     \end{column}
   \end{columns}
 
+  \vspace{1mm}
+  \small
+  \textbf{Papel del PCA:} aquí un PCA global empeora a RF (0,704 $\to$
+  0,692); en Bagnall mejora como el de bloques. Los protocolos no son
+  comparables.
+
   \note{Rauniyar, ICLR 2026. Rota y escala con el producto exterior
   esperado de los gradientes de las probabilidades de clase. 200
   árboles, XGBoost en una rejilla pequeña, validación 5x2. Diferencia
@@ -200,71 +206,6 @@
   en cada árbol. Un PCA global antes del bosque baja el kappa de 0,704
   a 0,692. La cota supone que el error al estimar el subespacio decrece
   lo bastante rápido.}
-\end{frame}
-
-% ---------------------------------------------------------------------
-\begin{frame}{Análisis propio}
-  \sintesis{rauniyar2026jacobian,bagnall2020rotation}
-
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.44\textwidth}
-      \concepto{Sensibilidad (tabla de JARF)}{}
-      \begin{itemize}
-        \item RotF supera a RF en \textbf{10/15} conjuntos.
-        \item RotF supera a XGBoost en \textbf{9/15}.
-      \end{itemize}
-
-      \vspace{1mm}
-      \centering
-      \small
-      \renewcommand{\arraystretch}{1.15}
-      \begin{tabular}{@{}lr@{}}
-        \toprule
-        RotF $-$ XGBoost & $\Delta\kappa$ medio \\
-        \midrule
-        Todos los conjuntos & $+0{,}0062$ \\
-        Sin satimage & $-0{,}0003$ \\
-        \bottomrule
-      \end{tabular}
-
-      \vspace{1mm}
-      \raggedright
-      Sin satimage, la ventaja prácticamente desaparece.
-    \end{column}
-    \begin{column}{0.53\textwidth}
-      \concepto{Bloques en alta dimensión}{Probabilidad de que dos
-      variables compartan bloque en algún árbol, con particiones
-      uniformes e independientes:}
-      \vspace{-3mm}
-      \[
-        P = 1-\Big(1-\frac{m-1}{p-1}\Big)^{L}
-      \]
-      \centering
-      \small
-      \renewcommand{\arraystretch}{1.1}
-      \begin{tabular}{@{}lcc@{}}
-        \toprule
-        $m=3,\ L=200$ & $p=300$ & $p=3000$ \\
-        \midrule
-        $P$ & \textbf{73,9\,\%} & \textbf{12,5\,\%} \\
-        \bottomrule
-      \end{tabular}
-
-      \vspace{1mm}
-      \raggedright
-      Al aumentar la dimensión, es menos probable combinar dos
-      variables concretas en un bloque.
-    \end{column}
-  \end{columns}
-
-  \note{Cifras de la tabla 1 de JARF, redondeada a tres decimales: el
-  signo de -0,0003 no es fiable, pero la ventaja prácticamente
-  desaparece. Quitando un conjunto cada vez, la ventaja va de -0,0003 a
-  0,0091; solo satimage cambia el signo (0,840 frente a 0,743). La
-  fórmula: fijada una variable, la otra cae en uno de los m-1 huecos de
-  su grupo entre p-1 posibles; con independencia entre árboles se eleva
-  a L. Compartir bloque es necesario para mezclarlas en una componente,
-  pero no garantiza encontrar una dirección útil.}
 \end{frame}
 
 % ---------------------------------------------------------------------
