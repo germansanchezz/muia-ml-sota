@@ -1,3 +1,6 @@
+\ifdefined\pdfminorversion
+  \pdfminorversion=7 % La figura de Wood et al. está en PDF 1.7.
+\fi
 \documentclass[aspectratio=169,11pt]{beamer}
 
 \usetheme{Darmstadt}
@@ -13,6 +16,7 @@
   maxcitenames=1,mincitenames=1,uniquelist=false,
   doi=false,isbn=false,url=false
 ]{biblatex}
+
 
 \setbeameroption{hide notes}
 % Para ensayar: sustituir la línea anterior por
@@ -89,10 +93,10 @@
 }
 
 \title[Estado del arte de los metaclasificadores]{Estado del arte de los metaclasificadores: \textit{bagging}, \textit{random forests}, \textit{rotation forests}, \textit{boosting}, \textit{cascading} y \textit{hybrid methods}}
-\author[Rodr\'iguez, S\'anchez, Chen y Yanhao]{\begin{tabular}{@{}c@{\qquad}c@{}}
+\author[Rodr\'iguez, S\'anchez, Chen y Yanhao]{\texorpdfstring{\begin{tabular}{@{}c@{\qquad}c@{}}
 Juan Rodr\'iguez D\'iaz de Gre\~nu & Germ\'an S\'anchez Carmona\\
 Chen Yue Shan & Yanhao Shan
-\end{tabular}}
+\end{tabular}}{Juan Rodríguez Díaz de Greñu, Germán Sánchez Carmona, Chen Yue Shan y Yanhao Shan}}
 \institute{Universidad Polit\'ecnica de Madrid\\[2mm]
 M\'aster Universitario en Inteligencia Artificial\\[1mm]
 Machine Learning}

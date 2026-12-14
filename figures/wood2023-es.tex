@@ -1,0 +1,20 @@
+% Figura 5 de Wood et al. (2023), CC BY 4.0. Rótulos traducidos.
+% Las coordenadas se expresan en bp sobre el original de 360 x 129.
+\begingroup
+\setlength{\unitlength}{1bp}%
+\setlength{\fboxsep}{0pt}%
+\sffamily\fontsize{7}{8}\selectfont\color{black}%
+\begin{picture}(360,129)
+  \put(0,0){\IfFileExists{figures/wood2023-fig5.pdf}%
+    {\includegraphics{figures/wood2023-fig5.pdf}}%
+    {\includegraphics{../figures/wood2023-fig5.pdf}}}
+  \put(0,17){\colorbox{white}{\makebox(12,101){\rotatebox{90}{Error cuadrático}}}}
+  \put(25,0){\colorbox{white}{\makebox(134,13){Número de árboles}}}
+  \put(210,0){\colorbox{white}{\makebox(134,13){Número de árboles}}}
+  \put(105,110.5){\colorbox{white}{\makebox(49,10){Riesgo esperado}}}
+  \put(261,90.5){\colorbox{white}{\makebox(77,30){}}}
+  \put(263,111){\makebox(75,10)[l]{Ruido y sesgo$^2$}}
+  \put(263,101){\makebox(75,10)[l]{Varianza individual}}
+  \put(263,91){\makebox(75,10)[l]{Diversidad esperada}}
+\end{picture}%
+\endgroup

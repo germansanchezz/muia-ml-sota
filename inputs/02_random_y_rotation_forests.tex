@@ -16,7 +16,7 @@ b\'usqueda.
 \emph{bagging}: cada \'arbol se entrena con una muestra bootstrap, crece sin
 podar y, en cada nodo, busca el mejor corte solo entre $m_{\text{try}}$
 de las $p$ variables, elegidas al azar. La predicci\'on es el voto o la
-probabilidad media de los $L$ \'arboles, y las instancias que quedan fuera
+probabilidad media de los $B$ \'arboles, y las instancias que quedan fuera
 de cada muestra (\emph{out-of-bag}, OOB) permiten estimar el error sin un
 conjunto de validaci\'on aparte. Los trabajos recientes se ocupan sobre todo de por qu\'e funciona y de cu\'anto importa ajustarlo.
 
@@ -36,11 +36,11 @@ Un \emph{preprint} de diciembre de 2026 matiza este panorama.
 \citet{chetverikov2026inconsistency} demuestran que, en regresi\'on con una sola variable explicativa, la
 formulaci\'on habitual (muestras bootstrap, cortes CART y un tama\~no
 m\'{\i}nimo de nodo fijo) puede ser inconsistente: su error en un punto
-supera una constante con probabilidad positiva, por grande que sea $N$ y
+supera una constante con probabilidad positiva, por grande que sea $n$ y
 por muchos \'arboles que se promedien. Que la predicci\'on se estabilice
-cuando $L\to\infty$ no garantiza, por tanto, que converja a la funci\'on
-verdadera cuando $N\to\infty$; para eso el tama\~no de nodo debe crecer con
-$N$ o hay que cambiar el remuestreo, por ejemplo submuestreando. No
+cuando $B\to\infty$ no garantiza, por tanto, que converja a la funci\'on
+verdadera cuando $n\to\infty$; para eso el tama\~no de nodo debe crecer con
+$n$ o hay que cambiar el remuestreo, por ejemplo submuestreando. No
 contradice los resultados con submuestreo, pero cuestiona la configuraci\'on
 por defecto.
 
@@ -50,7 +50,7 @@ Sobre el papel de $m_{\text{try}}$ hay dos explicaciones que compiten.
 \citet{mentch2020randomization} miden la complejidad del modelo con los
 grados de libertad efectivos,
 \begin{equation}
-  \mathrm{df}(\hat f) = \frac{1}{\sigma^{2}} \sum_{i=1}^{N}
+  \mathrm{df}(\hat f) = \frac{1}{\sigma^{2}} \sum_{i=1}^{n}
   \operatorname{Cov}(\hat y_i, y_i),
 \end{equation}
 y muestran que crecen con $m_{\text{try}}$: elegir pocas variables act\'ua
@@ -230,7 +230,7 @@ forest}, 0,709 de XGBoost y 0,704 de \emph{random forest}, mientras que un
 \'unico PCA global antes del bosque se queda en 0,692. Para regresi\'on, y suponiendo
 que la funci\'on depende solo de $r$ direcciones y que el error al estimar
 ese subespacio decrece lo bastante r\'apido, demuestra una cota de riesgo cuya tasa
-principal, $N^{-2/(2+r)}$, depende de $r$ y no de $p$. Hay que leerlo con cautela: pocos conjuntos, sin contrastes estad\'{\i}sticos en la comparaci\'on
+principal, $n^{-2/(2+r)}$, depende de $r$ y no de $p$. Hay que leerlo con cautela: pocos conjuntos, sin contrastes estad\'{\i}sticos en la comparaci\'on
 principal entre clasificadores, y la transformaci\'on depende de que el bosque previo estime bien
 los gradientes.
 
