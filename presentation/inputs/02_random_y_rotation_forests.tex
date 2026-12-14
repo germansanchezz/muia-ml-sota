@@ -2,38 +2,41 @@
 
 % ---------------------------------------------------------------------
 \begin{frame}{La teoría va por detrás del algoritmo}
-  \fuente{scornet2026theory}
+  \fuente{scornet2026theory,chetverikov2026inconsistency}
 
-  Casi todos los resultados teóricos son para versiones simplificadas
-  del \textit{random forest}:
-  \begin{itemize}
-    \item cortes que no dependen de los datos (bosques centrados, de Mondrian);
-    \item bosques de medianas, submuestreo, árboles ``honestos''.
-  \end{itemize}
+  Casi toda la teoría estudia versiones simplificadas: cortes que no
+  dependen de los datos (centrados, Mondrian), submuestreo, árboles
+  ``honestos''. Sirven para aislar mecanismos: el bosque de Mondrian es
+  minimax donde un solo árbol no lo es.
 
-  \vspace{3mm}
-  Sirven para aislar mecanismos. Por ejemplo, el bosque de Mondrian es
-  minimax donde un solo árbol no lo es: la mejora viene solo de
-  aleatorizar los cortes.
+  \vspace{2mm}
+  Del algoritmo de Breiman siguen sin explicarse los árboles completos
+  y $m_{\text{try}}$.
 
   \vspace{3mm}
-  Del algoritmo de Breiman solo hay resultados parciales. Siguen sin
-  explicarse dos de sus ingredientes: los árboles completamente
-  desarrollados y $m_{\text{try}}$.
+  \concepto{Inconsistencia (\textit{preprint}, dic.\ 2026)}{%
+  Con \textit{bootstrap}, cortes CART y tamaño mínimo de nodo fijo, el
+  error en un punto no tiende a 0, por grande que sea $N$ y por muchos
+  árboles que se promedien.}
 
-  \note{La revisión de Scornet y Hooker es de 2026 y es el punto de
-  partida. Idea: la teoría estudia bosques más simples que el real.
-  El ejemplo de Mondrian sirve para decir que aleatorizar por sí solo ya
-  mejora a un árbol. Lo que queda abierto es justo lo que hace
-  especial al algoritmo de Breiman.}
+  \vspace{1mm}
+  Estabilizarse con $L\to\infty$ no es converger con $N\to\infty$: hay
+  que hacer crecer el tamaño de nodo con $N$ o submuestrear.
+
+  \note{Scornet y Hooker 2026 es el punto de partida: la teoría estudia
+  bosques más simples que el real. Chetverikov, Shaikh y Wilhelm es un
+  preprint de este mes: la configuración por defecto puede ser
+  inconsistente incluso con una sola variable. No contradice los
+  resultados con submuestreo. Si preguntan: más árboles solo reducen
+  la varianza del promedio, no el sesgo del bosque límite.}
 \end{frame}
 
 % ---------------------------------------------------------------------
 \begin{frame}{¿Por qué ayuda elegir variables al azar?}
   \fuente{mentch2020randomization,liu2024randomization}
 
-  Grados de libertad efectivos del modelo:
-  \vspace{-1mm}
+  Grados de libertad efectivos:
+  \vspace{-2mm}
   \[
     \mathrm{df}(\hat f) = \frac{1}{\sigma^{2}} \sum_{i=1}^{N}
     \operatorname{Cov}(\hat y_i, y_i)
@@ -55,31 +58,31 @@
 
   \vspace{1mm}
   \raggedright
-  No coinciden en el régimen: la pregunta sigue abierta.
+  Nuestra lectura: pueden coexistir. Falta saber qué datos anticipan
+  cuál domina.
 
-  \note{Dos explicaciones de m\_try. Mentch y Zhou: con pocas variables
-  el modelo tiene menos grados de libertad, es una regularización.
-  Liu y Mazumder: no es solo eso; un bagging recortado a los mismos
-  grados de libertad no iguala al random forest. Su ejemplo: una
-  variable X2 que solo afecta al 5\,\% de los datos; bagging siempre
-  corta por X1 y no la ve. Discrepan en si random forest gana con
-  señal alta o baja.}
+  \note{Mentch y Zhou: con pocas variables el modelo tiene menos grados
+  de libertad, es una regularización. Liu y Mazumder: un bagging
+  recortado a los mismos grados de libertad no iguala al random forest.
+  Su ejemplo: X2 solo afecta al 5\,\% de los datos; bagging corta
+  siempre por X1 y no la ve. Con mucho ruido, regulariza; con señales
+  que la construcción voraz no detecta, reduce el sesgo.}
 \end{frame}
 
 % ---------------------------------------------------------------------
 \begin{frame}{Ajuste e interpretabilidad}
-  \fuente{probst2019hyperparameters,scornet2026theory,lundberg2020local}
+  \fuente{probst2019hyperparameters,probst2018tune,scornet2026theory,lundberg2020local}
 
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.47\textwidth}
-      \concepto{Ajuste}{Funciona bien con los valores por defecto:
-      $m_{\text{try}}=\sqrt{p}$ en clasificación, $p/3$ en regresión.}
+      \concepto{Ajuste}{Funciona bien por defecto
+      ($m_{\text{try}}=\sqrt{p}$ o $p/3$ en R).}
       \begin{itemize}
-        \item Ajustarlo todo: +0,01 de AUC de media.
-        \item Lo que más pesa: $m_{\text{try}}$ y el tamaño de la muestra.
-        \item El número de árboles no se ajusta.
-        \item tuneRanger, con error OOB: 0,105 $\to$ 0,092 en
-              39 conjuntos.
+        \item Ajustarlo todo: +0,01 de AUC; pesan
+              $m_{\text{try}}$ y el tamaño de muestra.
+        \item tuneRanger (OOB): 0,105 $\to$ 0,092.
+        \item Error y AUC pueden no ser monótonos en $L$; Brier y
+              log-verosimilitud sí: tantos árboles como se pueda.
       \end{itemize}
     \end{column}
     \begin{column}{0.47\textwidth}
@@ -87,18 +90,17 @@
       \begin{itemize}
         \item MDI favorece a las variables con muchos cortes.
         \item MDA falla con variables correlacionadas.
-        \item TreeSHAP: valores de Shapley exactos, de
-              $O(LHp\,2^{p})$ a $O(LHD^{2})$.
+        \item TreeSHAP: Shapley exacto, de $O(LHp\,2^{p})$ a
+              $O(LHD^{2})$.
       \end{itemize}
     \end{column}
   \end{columns}
 
-  \note{El raíz de p no es de Breiman: él probó F = 1 y log2(M) + 1. Es
-  el valor por defecto de las implementaciones (R, scikit-learn).
-  Probst: es de los algoritmos menos sensibles al ajuste, mucho menos
-  que una SVM. Interpretabilidad: al combinar cientos de árboles se
-  pierde la del árbol; TreeSHAP es lo más usado hoy. L árboles,
-  H hojas, profundidad D.}
+  \note{El raíz de p no es de Breiman: él probó F = 1 y log2(M) + 1; es
+  el valor por defecto del software. Es de los algoritmos menos
+  sensibles al ajuste. Probst y Boulesteix 2018: el número de árboles
+  no se ajusta como un hiperparámetro más. L árboles, H hojas,
+  profundidad D.}
 \end{frame}
 
 % ---------------------------------------------------------------------
@@ -106,21 +108,20 @@
   \fuente{rodriguez2006rotation}
 
   \begin{columns}[c,onlytextwidth]
-    \begin{column}{0.56\textwidth}
+    \begin{column}{0.62\textwidth}
       Cada árbol ve \textbf{todos} los datos, en otros ejes:
       \begin{enumerate}
-        \item Se reparten las $p$ variables en grupos de 3.
-        \item PCA de cada grupo sobre una submuestra; se guardan
-              \textbf{todas} las componentes.
-        \item Matriz diagonal por bloques; el árbol se entrena con
-              los datos rotados.
+        \item Se reparten las $p$ variables en $K$ grupos (de 3).
+        \item PCA de cada grupo sobre una muestra de clases al
+              azar; se guardan \textbf{todas} las componentes.
+        \item Matriz $R_k$ diagonal por bloques; el árbol se entrena
+              con los datos rotados.
       \end{enumerate}
-      \vspace{1mm}
       Un corte en los nuevos ejes es oblicuo en los originales.
     \end{column}
-    \begin{column}{0.40\textwidth}
+    \begin{column}{0.34\textwidth}
       \centering
-      \begin{tikzpicture}[scale=0.9]
+      \begin{tikzpicture}[scale=0.8]
         \draw (0,0) rectangle (3.6,3.6);
         \fill[structure.fg!25] (0,2.4) rectangle (1.2,3.6);
         \fill[structure.fg!25] (1.2,1.2) rectangle (2.4,2.4);
@@ -135,72 +136,218 @@
     \end{column}
   \end{columns}
 
-  \vspace{2mm}
-  33 conjuntos de UCI, 10 árboles C4.5: mejor que \textit{bagging},
-  AdaBoost y \textit{random forest}.
+  \vspace{1mm}
+  Original: 33 conjuntos de UCI, 10 árboles C4.5; mejor que
+  \textit{bagging}, AdaBoost y \textit{random forest}.
 
   \note{Rodríguez, Kuncheva y Alonso, 2006. Random forest consigue
   diversidad debilitando los árboles; rotation forest quiere árboles
-  precisos y diversos a la vez. El PCA no busca buenas direcciones,
-  busca diversidad, por eso se guardan todas las componentes. Detalle
-  por si preguntan: el artículo usa una submuestra del 75\,\%, la
-  implementación de Weka el 50\,\%.}
+  precisos y diversos a la vez. El PCA busca direcciones de máxima
+  varianza, no discriminantes; la diversidad viene de aplicarlo a
+  grupos y muestras distintos en cada árbol. Muestra del 75\,\% en el
+  artículo, 50\,\% en Weka.}
 \end{frame}
 
 % ---------------------------------------------------------------------
-\begin{frame}{\textit{Bagging}, \textit{random forest} y \textit{rotation forest}}
-  \fuente{rodriguez2006rotation}
+\begin{frame}{¿Cuánto mejora? La comparación más amplia}
+  \fuente{bagnall2020rotation}
 
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.2}
-  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    & \textbf{\textit{Bagging}} & \textbf{\textit{Random forest}}
-    & \textbf{\textit{Rotation forest}} \\
-    \midrule
-    Fuente de diversidad & \textit{bootstrap} & \textit{bootstrap} y variables al azar & rotación por árbol \\
-    Tipo de corte   & paralelo a los ejes & paralelo a los ejes & oblicuo \\
-    Precisión del árbol & alta & menor & alta \\
-    Diversidad entre árboles & baja & alta & algo mayor que \textit{bagging} \\
-    Coste           & bajo & bajo & alto (un PCA por grupo) \\
-    Importancias    & sí & MDI, MDA, SHAP & no \\
-    \bottomrule
-  \end{tabularx}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \textit{Preprint}, 39 conjuntos de UCI con variables continuas,
+      $\approx$1000 configuraciones ajustadas por clasificador.
 
-  \note{Según los diagramas kappa-error del artículo original, los
-  árboles de rotation forest son más precisos que los de random forest
-  pero menos diversos: la precisión compensa. Sus limitaciones: coste
-  y que no da importancia de variables, porque los árboles trabajan
-  sobre variables rotadas.}
+      \vspace{2mm}
+      \textit{Rotation forest} es significativamente mejor que
+      \textit{random forest}, XGBoost, SVM y MLP en error, AUC y
+      log-verosimilitud, no en error balanceado.
+
+      \vspace{2mm}
+      Coste: con 200 árboles, \textbf{11,6 veces} más que un
+      \textit{random forest} de 500.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      Ablación: acierto medio (\%)\\[1mm]
+      \begin{tikzpicture}[x=0.38cm,y=0.42cm]
+        \foreach \v/\y/\lab in {87.4/4/con PCA (máx.),86.8/3/con PCA (mín.),85.1/2/\textit{random forest},80.5/1/C4.5 + \textit{bagging}} {
+          \fill[structure.fg!60] (0,\y-0.35) rectangle ({(\v-78)},\y+0.35);
+          \node[anchor=east,font=\scriptsize] at (-0.1,\y) {\lab};
+          \node[anchor=west,font=\scriptsize] at ({(\v-78)+0.1},\y) {\v};
+        }
+        \draw (0,0.4) -- (0,4.6);
+      \end{tikzpicture}
+
+      \vspace{1mm}
+      \small Las 4 variantes con PCA superan a las 2 sin PCA; el
+      árbol base apenas influye.
+    \end{column}
+  \end{columns}
+
+  \note{Bagnall et al. usan Weka. No está publicado en revista: hay que
+  decirlo. Las diferencias medias de error no son grandes, lo admiten
+  los autores. Hiperparámetros: 50 árboles mejor que 10, de 50 a 500
+  nada difiere de 200; grupos de 3 dan el menor error. El eje de la
+  gráfica empieza en 78.}
 \end{frame}
 
 % ---------------------------------------------------------------------
 \begin{frame}{\textit{Rotation forest} después de 2019}
   \fuente{blaser2021regularizing,juezgil2021rotation,ramirezsanz2026semi}
 
-  No hay ninguna revisión reciente del método, solo extensiones puntuales.
+  No hemos encontrado ninguna revisión reciente, solo extensiones.
 
   \vspace{3mm}
   \concepto{Qué rotaciones ayudan}{\textcite{blaser2021regularizing}:
-  las que alinean la frontera con los ejes y dan árboles más pequeños.
-  Ponderándolas, los árboles bajan un 24,4\,\% en IRIS sin perder
-  precisión. Las mejores no se parecen a las del PCA.}
+  las que alinean la frontera con los ejes y dan árboles más pequeños
+  ($-24{,}4$\,\% en IRIS sin perder precisión). Las mejores no se
+  parecen a las del PCA; empeora con variables de ruido.}
 
-  \concepto{Escalabilidad}{\textcite{juezgil2021rotation}: versión en
-  Spark, de 0,4 a 11 millones de instancias. Con 10 árboles gana al
-  \textit{random forest} de Spark en 4 de 6 conjuntos (sin ajustar).}
+  \concepto{Escalabilidad}{\textcite{juezgil2021rotation}: Spark, hasta
+  11 millones de instancias. Con 10 árboles gana al \textit{random
+  forest} de Spark, sin ajustar, en 4 de 6.}
 
-  \concepto{Datos sin etiquetar}{\textcite{ramirezsanz2026semi}: PCA con
-  datos sin etiquetar y árbol semisupervisado. En 54 conjuntos, sin
-  diferencia significativa con la versión supervisada.}
+  \concepto{Datos sin etiquetar}{\textcite{ramirezsanz2026semi}: en 54
+  conjuntos, sin diferencia significativa con la versión supervisada;
+  gana en 16, que reconocen medidas de complejidad (88,8\,\%).}
 
-  \note{Buscamos trabajos centrados en el propio método y salieron
-  estos tres. Blaser: hipótesis de la rotación hacia la simplicidad;
-  empeora con muchas variables de ruido. Juez-Gil: ojo, el random
-  forest rival no estaba ajustado. Ramírez-Sanz, del mismo grupo que
-  lo propuso: la mejora solo aparece en 16 conjuntos, que se reconocen
-  con 4 medidas de complejidad (88,8\,\% de acierto).}
+  \note{Blaser: hipótesis de la rotación hacia la simplicidad, como
+  pérdida penalizada por la complejidad de un pequeño bosque. Juez-Gil:
+  ojo, el random forest rival no estaba ajustado. Ramírez-Sanz es del
+  mismo grupo que propuso el método.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\begin{frame}{La diferencia está en la forma del corte}
+  \fuente{rodriguez2006rotation,tomita2020sparse,rauniyar2026jacobian}
+
+  Si $Y=\mathbf{1}(X_1+X_2>0)$, un árbol necesita una escalera de
+  cortes; una rotación con la dirección $(1,1)$ la reduce a uno.
+
+  \vspace{2mm}
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Método} & \textbf{Corte} & \textbf{Nivel} & \textbf{Cómo se elige la dirección} \\
+    \midrule
+    \textit{Random forest} & $x_j<t$ & nodo & mejor corte entre $m_{\text{try}}$ variables al azar \\
+    \textit{Rotation forest} & $\mathbf{w}_j^\top\mathbf{x}<t$ & árbol & PCA por bloques \\
+    Rotaciones aleatorias & $\mathbf{w}^\top\mathbf{x}<t$ & árbol & rotación densa de todo el espacio \\
+    SPORF & $\mathbf{w}^\top\mathbf{x}<t$ & nodo & mejor de varias proyecciones dispersas \\
+    JARF & $\mathbf{w}^\top\mathbf{x}<t$ & bosque & supervisada, con gradientes de un RF \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{2mm}
+  \raggedright
+  SPORF (105 conjuntos): supera a \textit{random forest}, XGBoost y a
+  las rotaciones densas, que se degradan con variables de ruido.
+
+  \note{w\_j es una columna de R\_k: todos los nodos comparten ejes,
+  pero cada uno puede cortar por una componente distinta, que solo
+  mezcla variables de un grupo. Con variables categóricas one-hot las
+  rotaciones densas quedan por debajo de random forest; SPORF no. No
+  hemos encontrado una comparación de qué rotación conviene: está
+  abierto.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\begin{frame}{JARF: una rotación supervisada}
+  \fuente{rauniyar2026jacobian}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      Rota y escala los datos con el producto exterior esperado de los
+      gradientes de las probabilidades de un \textit{random forest}
+      previo.
+
+      \vspace{2mm}
+      Cota de riesgo (regresión): si la función depende de $r$
+      direcciones y el subespacio se estima bien, la tasa es
+      $N^{-2/(2+r)}$, sin $p$.
+
+      \vspace{2mm}
+      \textbf{Cautela:} 15 conjuntos, sin contrastes en la comparación
+      principal.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      Kappa medio, 15 conjuntos\\[1mm]
+      \begin{tikzpicture}[x=0.05cm,y=0.36cm]
+        \foreach \v/\y/\lab in {0.810/6/JARF,0.723/5/SPORF,0.715/4/\textit{Rotation forest},0.709/3/XGBoost,0.704/2/\textit{Random forest},0.692/1/PCA global + RF} {
+          \fill[structure.fg!60] (0,\y-0.35) rectangle ({(\v-0.68)*400},\y+0.35);
+          \node[anchor=east,font=\scriptsize] at (-0.5,\y) {\lab};
+          \node[anchor=west,font=\scriptsize] at ({(\v-0.68)*400+0.5},\y) {\v};
+        }
+        \draw (0,0.4) -- (0,6.6);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{2mm}
+  Un PCA global único \textbf{empeora} a \textit{random forest}; en
+  Bagnall, un PCA global tras el \textit{bagging} no difiere del de
+  bloques. ¿Importa más rotar distinto en cada árbol? Los protocolos
+  no son comparables.
+
+  \note{Rauniyar, ICLR 2026. 200 árboles, XGBoost ajustado en una
+  rejilla pequeña, validación 5x2. La cota supone que el error al
+  estimar el subespacio decrece lo bastante rápido. La transformación
+  depende de que el bosque previo estime bien los gradientes. El eje
+  empieza en 0,68.}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\begin{frame}{Análisis propio}
+  \sintesis{rauniyar2026jacobian,bagnall2020rotation}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \concepto{Sensibilidad (tabla de JARF)}{%
+      \textit{Rotation forest} gana a RF en 10 de 15 conjuntos y a
+      XGBoost en 9.}
+
+      Quitando un conjunto cada vez, su ventaja media de kappa sobre
+      XGBoost (0,0062) va de $-0{,}0003$ a $0{,}0091$.
+
+      \vspace{1mm}
+      Solo cambia de signo sin satimage (0,840 frente a 0,743): la
+      ventaja media depende de un conjunto.
+
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \concepto{Bloques en alta dimensión}{%
+      Con grupos disjuntos de tamaño $m$, dos variables comparten
+      grupo en alguno de $L$ árboles con}
+      \vspace{-2mm}
+      \[
+        P = 1-\Big(1-\frac{m-1}{p-1}\Big)^{L}
+      \]
+      \centering
+      \renewcommand{\arraystretch}{1.1}
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        $m=3,\ L=200$ & $p=300$ & $p=3000$ \\
+        \midrule
+        $P$ & 73,9\,\% & 12,5\,\% \\
+        \bottomrule
+      \end{tabular}
+
+      \raggedright\small
+      Con muchas variables, menos cortes oblicuos útiles.
+
+    \end{column}
+  \end{columns}
+
+  \note{Las cifras salen de la tabla 1 de JARF, redondeada a tres
+  decimales: el signo de -0,0003 no es fiable, pero la ventaja
+  prácticamente desaparece. La fórmula: fijada una variable, la otra
+  cae en uno de los m-1 huecos de su grupo entre p-1 posibles; con
+  independencia entre árboles se eleva a L. Limitaciones: supone
+  particiones uniformes, solo mira pares y compartir grupo no garantiza
+  encontrar la dirección.}
 \end{frame}
 
 % ---------------------------------------------------------------------
@@ -220,7 +367,7 @@
     \end{column}
     \begin{column}{0.48\textwidth}
       \centering
-      TabArena, escala Elo\\[2mm]
+      TabArena, escala Elo (v0.1)\\[2mm]
       \begin{tikzpicture}[x=0.0085cm]
         \draw[->] (950,0) -- (1650,0);
         \foreach \v in {1000,1200,1400,1600}
@@ -239,36 +386,40 @@
     \end{column}
   \end{columns}
 
-  \note{Grinsztajn: tres razones, las redes hacen funciones demasiado
-  suaves, sufren con variables irrelevantes y son invariantes a
-  rotaciones. Esto toca a rotation forest: plantea cuándo conviene
-  rotar. TabArena: 51 conjuntos, 16 familias. El random forest por
-  defecto es la referencia de la escala, 1000 puntos. 400 puntos de
-  diferencia = ganar el 91\,\% de las veces.}
+  \note{Grinsztajn: las redes hacen funciones demasiado suaves, sufren
+  con variables irrelevantes y el aprendizaje de las MLP es invariante
+  a una misma rotación de entrenamiento y prueba; los árboles no. Por
+  eso rotar tiene sentido para los árboles. TabArena: 51 de 1053
+  conjuntos revisados, 16 familias; el banco se actualiza.}
 \end{frame}
 
 % ---------------------------------------------------------------------
 \begin{frame}{Conclusiones y líneas futuras}
-  \sintesis{scornet2026theory,liu2024randomization,blaser2021regularizing,erickson2025neurips}
+  \sintesis{scornet2026theory,bagnall2020rotation,rauniyar2026jacobian,erickson2025neurips}
 
-  \textit{Random forest} sigue siendo un buen método por defecto, pero
-  ya no es el más preciso en datos tabulares.
-  \textit{Rotation forest} es un método de nicho.
+  \textit{Random forest}: competitivo con poco ajuste, pero suele quedar
+  detrás del mejor \textit{gradient boosting} y de las redes.
+  \textit{Rotation forest}: bueno frente a rivales ajustados, caro y casi
+  ausente de las comparativas actuales.
 
-  \vspace{3mm}
-  Líneas abiertas:
+  \vspace{1mm}
+  \small
   \begin{enumerate}
     \item Teoría del algoritmo real: árboles completos, $m_{\text{try}}$,
-          ¿señal alta o baja?
-    \item Importancias fiables; en \textit{rotation forest} no hay ninguna.
-    \item ¿Cuándo cortar en oblicuo o rotar, y a qué nivel: espacio,
-          árbol o nodo?
-    \item Comparar \textit{rotation forest} con \textit{gradient boosting}
-          y los modelos fundacionales.
+          ¿varianza o sesgo?, consistencia por defecto.
+    \item Importancias fiables; \textit{rotation forest} no tiene ninguna.
+    \item Cuándo siguen siendo mejores los bosques que los modelos
+          fundacionales.
+    \item \textit{Qué transformación y a qué nivel}: evaluación
+          controlada de dimensión, ruido y variables categóricas.
+    \item \textit{Rotation forest} en TabArena, frente a
+          \textit{gradient boosting} ajustado.
+    \item Teoría para el PCA por bloques: solo la hay para rotaciones
+          supervisadas.
   \end{enumerate}
 
-  \note{Las tres primeras líneas las señalan los propios artículos. La
-  cuarta es conclusión nuestra: no la hemos encontrado en ninguna
-  comparativa reciente, y los trabajos que lo comparan usan rivales sin
-  ajustar.}
+  \note{Las líneas 1 a 3 las señalan los propios trabajos; las 4 a 6
+  son conclusión nuestra de lo que no hemos encontrado. En conjunto:
+  random forest sortea variables por nodo, rotation forest rota por
+  árbol, SPORF proyecta por nodo y JARF transforma todo el bosque.}
 \end{frame}
