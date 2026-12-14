@@ -18,28 +18,24 @@ podar y, en cada nodo, busca el mejor corte solo entre $m_{\text{try}}$
 de las $p$ variables, elegidas al azar. La predicci\'on es el voto o la
 probabilidad media de los $L$ \'arboles, y las instancias que quedan fuera
 de cada muestra (\emph{out-of-bag}, OOB) permiten estimar el error sin un
-conjunto de validaci\'on aparte. Las revisiones recientes se ocupan de tres
-preguntas: por qu\'e funciona, cu\'anto importa ajustarlo y c\'omo
-interpretarlo.
+conjunto de validaci\'on aparte. Los trabajos recientes se ocupan sobre todo de por qu\'e funciona y de cu\'anto importa ajustarlo.
 
-\subsubsection{Teor\'{\i}a: por qu\'e funciona}
+
 
 La revisi\'on m\'as reciente, \citet{scornet2026theory}, se\~nala que la
 teor\'{\i}a se ha construido sobre todo con versiones simplificadas del
 algoritmo: bosques cuyos cortes no dependen de los datos (centrados,
 uniformes, Mondrian), bosques de medianas y variantes con submuestreo o
-\'arboles ``honestos''. Comparar sus tasas permite aislar cada mecanismo:
-con $N$ observaciones, los bosques centrados no alcanzan la tasa minimax
-$N^{-2/(p+2)}$ de las funciones de Lipschitz y los de Mondrian s\'{\i}, y
-para funciones m\'as suaves el bosque de Mondrian es minimax donde un solo
-\'arbol no lo es, solo por aleatorizar las particiones. Del algoritmo
+\'arboles ``honestos''. Sirven para aislar mecanismos: por ejemplo, el bosque de Mondrian es
+minimax donde un solo \'arbol no lo es, solo por aleatorizar las
+particiones. Del algoritmo
 original solo hay resultados parciales, y siguen sin explicarse dos de sus
 ingredientes: los \'arboles completamente desarrollados y $m_{\text{try}}$.
 
 Un \emph{preprint} de diciembre de 2026 matiza este panorama.
-\citet{chetverikov2026inconsistency} demuestran que la formulaci\'on
-habitual (muestras bootstrap, cortes CART y un tama\~no m\'{\i}nimo de nodo fijo)
-es inconsistente: con una sola variable explicativa, su error en un punto
+\citet{chetverikov2026inconsistency} demuestran que, en regresi\'on con una sola variable explicativa, la
+formulaci\'on habitual (muestras bootstrap, cortes CART y un tama\~no
+m\'{\i}nimo de nodo fijo) puede ser inconsistente: su error en un punto
 supera una constante con probabilidad positiva, por grande que sea $N$ y
 por muchos \'arboles que se promedien. Que la predicci\'on se estabilice
 cuando $L\to\infty$ no garantiza, por tanto, que converja a la funci\'on
@@ -73,37 +69,18 @@ regulariza; ante se\~nales que la construcci\'on voraz no detecta, reduce
 tambi\'en el sesgo. Queda abierto qu\'e propiedades de los datos permiten
 anticipar cu\'al de los dos predomina.
 
-\subsubsection{Hiperpar\'ametros e interpretabilidad}
-
-\citet{probst2019hyperparameters} confirman en parte la fama de
-\emph{random forest} de funcionar sin ajuste. En los paquetes de R que
-revisan, los valores por defecto son $m_{\text{try}}=\sqrt{p}$ en
-clasificaci\'on y $p/3$ en regresi\'on, con nodos terminales de tama\~no 1 y
-5; otras implementaciones usan valores distintos. Ajustarlo todo mejora el
-AUC solo en unas 0,01 de media, sobre todo gracias a $m_{\text{try}}$ y al
-tama\~no de la muestra, y su m\'etodo tuneRanger, que ajusta con el error
-OOB, baja el error medio de 0,105 a 0,092 en 39 conjuntos de OpenML. El
-n\'umero de \'arboles no se ajusta como los dem\'as: la tasa de error esperada
-y el AUC pueden no ser mon\'otonos en $L$, aunque el Brier, la
-log-verosimilitud y el error cuadr\'atico s\'{\i} lo son, y por eso se
-recomienda usar tantos \'arboles como permita el c\'omputo
-\citep{probst2018tune}.
-
-Al combinar cientos de \'arboles se pierde la interpretabilidad. Las medidas cl\'asicas de importancia tienen sesgos
-conocidos \citep{scornet2026theory}: la reducci\'on media de impureza (MDI)
-favorece a las variables con muchos puntos de corte y se infla con \'arboles
-profundos, y la de precisi\'on al permutar (MDA) deja de medir lo que se
-espera cuando las variables est\'an correlacionadas. La alternativa m\'as
-extendida es TreeSHAP \citep{lundberg2020local}, que atribuye a cada
-variable su valor de Shapley: su contribuci\'on media a la predicci\'on sobre
-todos los subconjuntos $S$ de las dem\'as, valorando cada uno con
-$f_{\mathbf{x}}(S)=E[f(\mathbf{X})\mid \mathbf{X}_S=\mathbf{x}_S]$.
-Aprovechando la estructura de los \'arboles, el coste baja de
-$O(LHp\,2^{p})$ a $O(LHD^{2})$, con $H$ hojas y profundidad $D$. El
-c\'alculo es exacto, pero la variante dependiente del camino
-(\emph{path-dependent}) estima $f_{\mathbf{x}}(S)$ con la propia estructura del \'arbol, de
-modo que, con variables dependientes, el resultado depende de c\'omo se
-defina esa esperanza.
+La relevancia de $m_{\text{try}}$ se observa tambi\'en en la pr\'actica.
+La revisi\'on de \citet{probst2019hyperparameters} recoge un estudio previo
+en 38 conjuntos en el que ajustar $m_{\text{try}}$ es lo que m\'as mejora el
+AUC (0,006 de media), seguido del tama\~no de la muestra (0,004), mientras
+que ajustar todos los hiperpar\'ametros a la vez solo lo mejora en unas 0,01
+respecto a los valores por defecto. Su m\'etodo tuneRanger, que ajusta
+con el error OOB, baja el error medio de 0,105 a 0,092 en 39 conjuntos de
+OpenML, y el n\'umero de \'arboles no se ajusta como un hiperpar\'ametro m\'as:
+se recomienda usar los suficientes, teniendo en cuenta la m\'etrica de
+evaluaci\'on y el coste. \emph{Random forest} es, por tanto, competitivo con
+poco ajuste, y la pieza que m\'as importa es justo la que la teor\'{\i}a menos
+explica.
 
 \subsection{\emph{Rotation forests}}
 \label{subsec:rotation}
@@ -118,9 +95,7 @@ la vez precisi\'on y diversidad: cada \'arbol ve todos los datos, pero en
 unos ejes distintos. Para cada \'arbol, se dividen al azar las $p$
 variables en $K$ subconjuntos disjuntos (de 3 variables en sus
 experimentos); en cada uno se toma un subconjunto no vac\'{\i}o de clases al
-azar y una muestra bootstrap del 75\,\% de sus instancias (la
-implementaci\'on oficial en Weka usa el 50\,\%;
-\citealp{ramirezsanz2026semi}), y se aplica PCA conservando \emph{todas}
+azar y una muestra bootstrap de sus instancias, y se aplica PCA conservando \emph{todas}
 las componentes. Los coeficientes forman una matriz de rotaci\'on $R_k$
 diagonal por bloques, y el \'arbol se entrena con todo el conjunto rotado.
 El PCA busca direcciones de m\'axima varianza, no discriminantes; la
@@ -148,10 +123,8 @@ clave: las cuatro combinaciones que lo usan (entre un 86,8 y un 87,4\,\%
 de acierto medio) superan significativamente a las dos que no
 (85,1\,\% \emph{random forest} y 80,5\,\% C4.5 con \emph{bagging}), y
 cambiar el \'arbol base apenas influye.
-En cuanto a hiperpar\'ametros, 50 \'arboles son significativamente mejores
-que 10, pero entre 50 y 500 nada difiere de los 200 de referencia, y los
-grupos de 3 variables dan el menor error, sin diferencias significativas con
-los de 4 a 8. La mejora conlleva un mayor coste: con 200 \'arboles tarda 11,6 veces m\'as que un
+Los grupos de 3 variables dan el menor error, sin diferencias
+significativas con los de 4 a 8. La mejora conlleva un mayor coste: con 200 \'arboles tarda 11,6 veces m\'as que un
 \emph{random forest} de 500 en los problemas que necesitan m\'as de diez
 minutos.
 
@@ -161,22 +134,6 @@ No hemos encontrado ninguna revisi\'on reciente dedicada a \emph{rotation
 forest}; los trabajos posteriores a 2019 son extensiones puntuales
 (Tabla~\ref{tab:evidencia-rotation}).
 
-\paragraph{Qu\'e rotaciones ayudan.} \citet{blaser2021regularizing} plantean
-la hip\'otesis de la \emph{rotaci\'on hacia la simplicidad}: las rotaciones
-\'utiles alinean tramos de la frontera con alg\'un eje y producen \'arboles
-m\'as peque\~nos. La formulan como una p\'erdida penalizada,
-\begin{equation}
-  L\big(y_i, f(\mathbf{x}_i)\big) =
-  V\big(y_i, f(R_k\mathbf{x}_i)\big) + P\big(R_k\mathbf{x}_i\big),
-  \qquad C(T) = \#\text{nodos} + \frac{\text{profundidad}}{N},
-\end{equation}
-donde $V$ es una p\'erdida habitual y $P$ es la complejidad $C$ mediana de
-un peque\~no bosque entrenado en cada rotaci\'on. Ponderando 100 rotaciones
-aleatorias seg\'un esa complejidad, en 8 conjuntos de UCI los \'arboles se
-reducen (un 24,4\,\% en IRIS) sin perder precisi\'on, y las mejores
-rotaciones no se parecen a las del PCA. El m\'etodo empeora cuando hay
-muchas variables de ruido.
-
 \paragraph{Escalabilidad y datos sin etiquetar.}
 \citet{juezgil2021rotation} implementan \emph{rotation forest} en Spark: en 6
 conjuntos de 0,4 a 11 millones de instancias, con solo 10 \'arboles gana al
@@ -184,8 +141,8 @@ conjuntos de 0,4 a 11 millones de instancias, con solo 10 \'arboles gana al
 \citet{ramirezsanz2026semi}, del grupo que propuso el m\'etodo, lo adaptan al
 aprendizaje semisupervisado (PCA con datos sin etiquetar y \'arbol base
 semisupervisado). En 54 conjuntos no hay diferencias significativas
-con la versi\'on supervisada; la ventaja aparece en 16 conjuntos, que cuatro
-medidas de complejidad reconocen con un 88,8\,\% de acierto.
+con la versi\'on supervisada; la ventaja aparece en 16 conjuntos, que se pueden reconocer con medidas
+de complejidad de los datos.
 
 \begin{table}[ht]
   \centering
@@ -201,10 +158,10 @@ medidas de complejidad reconocen con un 88,8\,\% de acierto.
     \hline
     \citet{rodriguez2006rotation} & 33 UCI & Propone el m\'etodo; gana a RF y AdaBoost & 10 \'arboles; datos peque\~nos \\
     \citet{bagnall2020rotation} & 39 UCI & Gana a rivales ajustados; el PCA es la clave & \emph{Preprint}; solo continuas \\
-    \citet{blaser2021regularizing} & 8 UCI & Rotaciones que simplifican \'arboles & No usa el PCA de RotF \\
+    
     \citet{juezgil2021rotation} & 6 grandes & Escala a 11 millones de casos & RF rival sin ajustar \\
     \citet{ramirezsanz2026semi} & 54 UCI & Versi\'on semisupervisada & Mejora no significativa \\
-    \citet{rauniyar2026jacobian} & 15 + 5 & Compara RotF, SPORF, RF, XGBoost & Pocos conjuntos; sin contrastes en la comparativa principal \\\\
+    \citet{rauniyar2026jacobian} & 15 + 5 & Compara RotF, SPORF, RF, XGBoost & Pocos conjuntos; sin contrastes en la comparativa principal \\
     \citet{erickson2025neurips} & 51 & Comparativa tabular actual & No incluye RotF \\
     \hline
   \end{tabular}
@@ -248,10 +205,8 @@ La Tabla~\ref{tab:geometria} resume las diferencias.
 
 Qu\'e rotaci\'on conviene no est\'a resuelto. La ablaci\'on de
 \citet{bagnall2020rotation} muestra que rotar con PCA es lo que da la
-ventaja, pero no lo compara con otras rotaciones; \citet{blaser2021regularizing}
-encuentran que, entre rotaciones, las mejores no son las del PCA, que
-maximiza la varianza y no tiene por qu\'e encontrar direcciones
-discriminantes. El punto d\'ebil com\'un son las
+ventaja, pero no lo compara con otras rotaciones, y el PCA maximiza la varianza,
+no busca direcciones discriminantes. El punto d\'ebil com\'un son las
 variables irrelevantes: en 105 conjuntos de UCI, SPORF supera
 significativamente a \emph{random forest}, a XGBoost y a los bosques de
 rotaciones aleatorias densas, que se degradan r\'apido al a\~nadir
@@ -271,8 +226,8 @@ forest}, 0,709 de XGBoost y 0,704 de \emph{random forest}, mientras que un
 \'unico PCA global antes del bosque se queda en 0,692. Para regresi\'on, y suponiendo
 que la funci\'on depende solo de $r$ direcciones y que el error al estimar
 ese subespacio decrece lo bastante r\'apido, demuestra una cota de riesgo cuya tasa
-principal, $N^{-2/(2+r)}$, depende de $r$ y no de $p$. Hay que leerlo con cautela: pocos conjuntos, sin contrastes entre
-m\'etodos, y la transformaci\'on depende de que el bosque previo estime bien
+principal, $N^{-2/(2+r)}$, depende de $r$ y no de $p$. Hay que leerlo con cautela: pocos conjuntos, sin contrastes estad\'{\i}sticos en la comparaci\'on
+principal entre clasificadores, y la transformaci\'on depende de que el bosque previo estime bien
 los gradientes. Nuestro an\'alisis de su tabla por conjuntos, hecho con los valores
 redondeados a tres decimales, muestra que \emph{rotation forest} supera a
 \emph{random forest} en 10 de los 15 conjuntos y a XGBoost en 9. Si se
@@ -303,71 +258,46 @@ probabilidad de representar con un solo corte oblicuo una combinaci\'on
 concreta de variables relevantes, que el \'arbol tendr\'a que aproximar con
 varios cortes.
 
-\subsection{Los bosques frente al \emph{deep learning}}
-\label{subsec:bosques-vs-dl}
-
-En 45 conjuntos tabulares de tama\~no medio, \citet{grinsztajn2022tree}
-concluyen que los
-modelos basados en \'arboles siguen ganando a las redes con cualquier
-presupuesto. Lo atribuyen a que las redes tienden a funciones demasiado
-suaves, sufren con las variables irrelevantes y el aprendizaje de las MLP es invariante a
-una misma rotaci\'on de los datos de entrenamiento y de prueba; si se rotan los datos, ganan las redes.
-
-Los modelos fundacionales tabulares cambian el escenario. TabPFN
-\citep{hollmann2025accurate}, un transformer preentrenado con millones de
-conjuntos sint\'eticos, predice en una sola pasada y, hasta 10\,000
-instancias, supera en segundos a los \'arboles ajustados durante cuatro
-horas. En TabArena
-\citep{erickson2025neurips}, que selecciona 51 de 1053 conjuntos revisados
-y ordena 16 familias de modelos con una escala Elo, el \emph{random
-forest} por defecto es la referencia, fijada en 1000 puntos, y queda en el
-puesto 37 de 44; ajustado y combinado llega a 1197, lejos de los 1564 de la
-red RealMLP (versi\'on 0.1 del banco). Ninguna de estas comparativas incluye \emph{rotation
-forest}.
-
 \subsection{Conclusiones y l\'{\i}neas futuras}
 \label{subsec:rf-conclusiones}
 
-\emph{Random forest} sigue siendo competitivo con poco ajuste, aunque en
-las comparativas tabulares recientes suele quedar por detr\'as del mejor
-\emph{gradient boosting} y de los modelos neuronales. \emph{Rotation forest} rinde
-bien frente a rivales ajustados, pero es caro y tiene una presencia limitada
-en las comparativas tabulares actuales. En conjunto, los m\'etodos
-se diferencian en c\'omo transforman los datos:
+\emph{Random forest} sigue siendo competitivo con poco ajuste, pero queda
+por detr\'as de los modelos mejor clasificados en TabArena \citep{erickson2025neurips}. Esta comparativa selecciona 51 de 1053
+conjuntos revisados y ordena 16 familias de
+modelos con una escala Elo, el \emph{random forest} por defecto es la
+referencia, fijada en 1000 puntos, y queda en el puesto 37 de 44; ajustado
+y combinado llega a 1197, lejos de los 1564 de la red RealMLP (versi\'on
+0.1 del banco). \emph{Rotation forest} rinde bien frente a rivales
+ajustados, pero es caro y no aparece en esa comparativa. En conjunto, los
+m\'etodos revisados se diferencian en c\'omo transforman los datos:
 \emph{random forest} sortea variables en cada nodo, \emph{rotation forest}
 rota con PCA para cada \'arbol, SPORF proyecta en cada nodo y JARF aprende
-una transformaci\'on supervisada para todo el bosque. Son compromisos
-distintos entre diversidad, adaptaci\'on a la geometr\'{\i}a, robustez al ruido
-y coste. Las l\'{\i}neas 1 a 3 las se\~nalan los trabajos revisados; las 4 a 6 son conclusi\'on propia de lo que \emph{no} hemos encontrado.
+una transformaci\'on supervisada para todo el bosque. Quedan tres preguntas
+abiertas, que combinan lo que se\~nalan los trabajos revisados con lo que
+\emph{no} hemos encontrado.
 
 \begin{enumerate}
-  \item \textbf{Teor\'{\i}a del algoritmo real.} No se explican los \'arboles
-        completos ni $m_{\text{try}}$ \citep{scornet2026theory}; queda por
-        determinar qu\'e propiedades de los datos permiten anticipar si la
-        ventaja de la aleatorizaci\'on procede de reducir la varianza, el
-        sesgo o ambos \citep{mentch2020randomization,liu2024randomization};
-        y la configuraci\'on por defecto podr\'{\i}a ser inconsistente
-        \citep{chetverikov2026inconsistency}.
-  \item \textbf{Interpretabilidad fiable.} Las importancias cl\'asicas est\'an sesgadas justo en los bosques que mejor predicen \citep{scornet2026theory}; el art\'{\i}culo original de
-        \emph{rotation forest} no propone ninguna
-        \citep{rodriguez2006rotation}.
-  \item \textbf{Bosques y modelos fundacionales.} En qu\'e datos siguen
-        siendo los bosques la mejor opci\'on y si pueden combinarse con ellos \citep{hollmann2025accurate,erickson2025neurips}.
-  \item \textbf{Qu\'e transformaci\'on y a qu\'e nivel.} \textquestiondown Pueden
-        medidas de complejidad de los datos, como las de
-        \citet{ramirezsanz2026semi}, predecir cu\'ando convienen los cortes
-        paralelos, el PCA por bloques, las proyecciones dispersas o una
-        transformaci\'on supervisada global? Falta una evaluaci\'on controlada
-        que a\'{\i}sle el efecto de la dimensi\'on, la proporci\'on de variables
-        irrelevantes y las variables categ\'oricas en cada estrategia \citep{bagnall2020rotation,blaser2021regularizing,tomita2020sparse,rauniyar2026jacobian}.
-  \item \textbf{\emph{Rotation forest} en las comparativas actuales.} Las comparaciones
-        con \emph{gradient boosting} ajustado son peque\~nas o solo con
-        variables continuas
-        \citep{bagnall2020rotation,rauniyar2026jacobian}; falta en TabArena
-        \citep{erickson2025neurips}.
-  \item \textbf{Teor\'{\i}a de \emph{rotation forest}.} Hay una cota de riesgo
-        para rotaciones supervisadas \citep{rauniyar2026jacobian}, pero no para
-        el PCA de \emph{rotation forest}: la ablaci\'on apunta al PCA
-        \citep{bagnall2020rotation} y la hip\'otesis de la simplicidad
-        \citep{blaser2021regularizing} es emp\'{\i}rica.
+  \item \textbf{\textquestiondown Por qu\'e funciona el algoritmo real?} No
+        se explican los \'arboles completos ni $m_{\text{try}}$
+        \citep{scornet2026theory}; queda por determinar qu\'e propiedades de
+        los datos permiten anticipar si la ventaja de la aleatorizaci\'on
+        procede de reducir la varianza, el sesgo o ambos
+        \citep{mentch2020randomization,liu2024randomization}, y la
+        configuraci\'on por defecto podr\'{\i}a ser inconsistente
+        \citep{chetverikov2026inconsistency}. En \emph{rotation forest}, hay
+        una cota de riesgo para rotaciones supervisadas
+        \citep{rauniyar2026jacobian}, pero no para el PCA por bloques, al que
+        apunta la ablaci\'on \citep{bagnall2020rotation}.
+  \item \textbf{\textquestiondown Cu\'ando compensa transformar el espacio?}
+        Falta una evaluaci\'on controlada que a\'{\i}sle el efecto de la
+        dimensi\'on, la proporci\'on de variables irrelevantes y las variables
+        categ\'oricas en cada estrategia
+        \citep{bagnall2020rotation,tomita2020sparse,rauniyar2026jacobian};
+        las medidas de complejidad que usan \citet{ramirezsanz2026semi}
+        podr\'{\i}an servir para anticiparlo. 
+  \item \textbf{\textquestiondown Siguen siendo competitivos?} Las
+        comparaciones de \emph{rotation forest} con \emph{gradient boosting}
+        ajustado son peque\~nas o solo con variables continuas
+        \citep{bagnall2020rotation,rauniyar2026jacobian}; falta evaluarlo en
+        TabArena \citep{erickson2025neurips}.
 \end{enumerate}
