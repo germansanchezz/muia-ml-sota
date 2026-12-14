@@ -1,5 +1,4 @@
 % Bloque 1: Fundamentos y Bagging
-\clearpage
 \section{Fundamentos y \emph{bagging}}
 
 \subsection{Aprendizaje conjunto}
@@ -300,7 +299,6 @@ Como la selección y la comparación se realizaron sobre los mismos
 conjuntos de datos, queda por comprobar si el orden se mantiene en
 conjuntos independientes.
 
-\clearpage
 \subsection{Conclusiones y líneas futuras}
 
 El \emph{bagging} resulta especialmente útil cuando pequeños cambios
@@ -377,19 +375,3 @@ frecuencia se supera el mismo umbral al entrenar dos veces con semillas
 distintas y los datos intactos. Al comparar ambas frecuencias con la tasa
 de acierto en la clase minoritaria, se podría evaluar si detectar más
 casos de esa clase implica depender en mayor medida de ejemplos concretos.
-
-\input{inputs/02_random_y_rotation_forests}
-
-\input{inputs/03_boosting}
-
-\input{inputs/04_stacking}
-
-\paragraph{Síntesis del estado del arte.}
-El \emph{bagging} combina modelos entrenados por separado y resulta útil
-cuando pequeñas variaciones de la muestra alteran sus predicciones.
-El \emph{boosting} adapta cada etapa a lo que el conjunto aún debe
-corregir. El \emph{stacking} aprende a combinar predicciones obtenidas
-fuera de muestra. Para valorar el beneficio de esta complejidad adicional,
-conviene comparar cada conjunto con el mejor modelo individual seleccionado
-por validación, usando las mismas particiones de prueba, la misma métrica
-y un presupuesto de ajuste comparable.

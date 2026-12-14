@@ -1,5 +1,3 @@
-\newpage
-
 \section{Boosting}
 \label{sec:boosting}
 
@@ -111,7 +109,7 @@ En el experimento se predice de forma determinista por el signo de la puntuaci\'
 
 Con ruido dirigido al 20\,\%, se invierten las etiquetas de entrenamiento con mayor margen seg\'un un LogitBoost ajustado en limpio. El deterioro medio es de 10,82 puntos en RMBoost y 16,37 en AdaBoost. XGB-Quad (XGBoost con p\'erdida cuadr\'atica) se deteriora menos que RMBoost en ambos escenarios, con 1,65 puntos en el uniforme y 9,42 en el dirigido. Sin ruido a\~nadido, el rango medio es 2,38 para AdaBoost, 3,31 para RMBoost y 6,00 para XGB-Quad (tabla~4).
 
-\subsection{Conclusiones y l\'ineas abiertas}
+\subsection{Conclusiones y l\'ineas futuras}
 
 La formulaci\'on mediante p\'erdidas conecta la reponderaci\'on de AdaBoost con el ajuste por etapas. Las variantes mejoran decisiones distintas, desde la selecci\'on de cortes hasta los datos que intervienen en cada correcci\'on (tabla~\ref{tab:boosting-sintesis}). Los GBDT siguen entre los m\'etodos competitivos en TabArena. Su posici\'on depende de la tarea y del ajuste, y combinar configuraciones puede mejorarla a cambio de mayor latencia. Los estudios de ruido muestran que la robustez depende de la p\'erdida, de la arquitectura y de c\'omo se corrompen las etiquetas. La elecci\'on del m\'etodo depende, por tanto, del tipo de datos, la calidad de las etiquetas y el coste asumible de ajustar y predecir.
 
@@ -153,5 +151,3 @@ De esta revisi\'on se desprenden tres posibles l\'ineas de investigaci\'on.
   \item \textbf{Robustez y calidad de datos.} Cruzar p\'erdidas y arquitecturas para estimar c\'omo contribuye cada decisi\'on a la robustez. Evaluar el deterioro y el error final con ruido real o simulado y etiquetas de prueba auditadas.
   \item \textbf{Eficiencia y escalabilidad.} Comprobar si se mantiene la ventaja de combinar configuraciones al igualar el presupuesto de ajuste y fijar un l\'imite com\'un de latencia. Comparar el rendimiento a distintos vol\'umenes de datos.
 \end{enumerate}
-
-\clearpage

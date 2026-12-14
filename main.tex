@@ -42,15 +42,31 @@ Chen Yue Shan & Yanhao Shan
 
 %\address{}
 
-\begin{abstract} Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve. Resumen breve.
+\begin{abstract}
+Esta revisión examina los fundamentos y la evidencia empírica del
+\emph{bagging}, los \emph{random forests} y \emph{rotation forests}, el
+\emph{boosting}, el \emph{stacking}, las cascadas y los clasificadores
+híbridos. Los estudios revisados muestran que las ventajas de cada método
+dependen de la tarea, la métrica y el coste computacional asumible.
 \end{abstract}
 
+% \paragraph{Síntesis del estado del arte.}
+% El \emph{bagging} combina modelos entrenados por separado y resulta útil
+% cuando pequeñas variaciones de la muestra alteran sus predicciones.
+% El \emph{boosting} adapta cada etapa a lo que el conjunto aún debe
+% corregir. El \emph{stacking} aprende a combinar predicciones obtenidas
+% fuera de muestra. Para valorar el beneficio de esta complejidad adicional,
+% conviene comparar cada conjunto con el mejor modelo individual seleccionado
+% por validación, usando las mismas particiones de prueba, la misma métrica
+% y un presupuesto de ajuste comparable.
 
-\input{inputs/01_introduccion}
+\input{inputs/01_fundamentos_y_bagging}
 
-\input{inputs/02_estado_del_arte}
+\input{inputs/02_random_y_rotation_forests}
 
-\input{inputs/04_conclusiones_y_lineas_futuras}
+\input{inputs/03_boosting}
+
+\input{inputs/04_stacking}
 
 \bibliographystyle{plainnat}
 \bibliography{references,references_rf}
