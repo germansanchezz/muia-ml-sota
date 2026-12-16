@@ -57,25 +57,29 @@ También se ha llevado el método a Spark y se ha probado una variante semisuper
 
 ## 13 · JARF y el papel del PCA | 4:20–5:55
 
-Si podemos prescindir de los bloques, ¿podríamos ahorrar tiempo calculando el PCA una sola vez para todo el bosque?
+Los bloques no eran imprescindibles. ¿Basta entonces con un solo PCA para todo el bosque?
 
-*[Señala las dos filas inferiores del gráfico.]*
+*[Señala la última fila del gráfico.]*
 
-En la fila de Random Forest, el bosque trabaja con las variables originales. En la de PCA más Random Forest, Rauniyar añade un paso previo. Aplica PCA una vez a los datos de entrenamiento y todos los árboles comparten los mismos ejes.
+Rauniyar lo prueba y sale peor: el kappa, que es el acierto descontando el azar, baja de 0,704 a 0,692. Quizá ayuda que cada árbol tenga sus propios ejes, pero son estudios distintos y no podemos asegurarlo.
 
-El kappa de Cohen mide el acuerdo con las etiquetas reales descontando el esperado por azar. Aquí baja de 0,704 a 0,692. Quizá ayude variar los ejes entre árboles, aunque los dos estudios usan protocolos distintos y no permiten aislar ese efecto.
+Además, el PCA no mira las clases. Busca dónde varían más los datos, no dónde se separan.
 
-Recordad la diagonal. PCA busca las direcciones de máxima varianza. ¿Y si la dirección que separa las clases es otra?
+*[Señala la frase de arriba de la diapositiva.]*
 
-*[Señala JARF.]*
+JARF sí mira las clases. Primero entrena un random forest, que ya sabe dónde cambia la clase. Luego busca las direcciones en las que más cambian sus predicciones, como nuestra diagonal. Gira los ejes hacia ellas, los mismos para todo el bosque, y entrena un segundo bosque.
 
-JARF aprovecha las etiquetas. Entrena un primer Random Forest y estima cuánto cambian sus predicciones al modificar ligeramente cada variable. Con esos gradientes aprende una transformación común y entrena un segundo bosque.
+*[Señala la fila de JARF.]*
 
-Su kappa medio alcanza 0,81, frente a 0,715 de Rotation Forest. Son solo 15 conjuntos y faltan contrastes estadísticos en la comparación principal.
+Así queda el primero, con 0,81.
 
-*[Señala la fórmula.]*
+*[Señala el recuadro «Teoría».]*
 
-El gráfico muestra clasificación. La garantía teórica es para regresión. Si estimamos bien las direcciones relevantes, el exponente de la tasa principal depende de su número, *r*, aunque tengamos muchas más variables originales, *p*.
+Además, tiene una garantía teórica, aunque solo para regresión. Si el problema depende de pocas direcciones, *r*, y se estiman bien, la velocidad de aprendizaje depende sobre todo de *r*, no del total de variables, *p*.
+
+*[Señala el recuadro «Limitaciones».]*
+
+Pero tiene límites. Son solo 15 conjuntos, la comparación principal no tiene pruebas estadísticas y todo depende de que el primer bosque estime bien esas direcciones.
 
 ## 14 · Conclusiones y líneas futuras | 5:55–6:35
 
