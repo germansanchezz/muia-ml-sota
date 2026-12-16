@@ -12,7 +12,7 @@ predicción más estable?
 Una opción es combinar varios modelos.
 En boosting, cada etapa depende de las anteriores. Por ejemplo, en gradient boosting seguimos la dirección que reduce la pérdida.
 En stacking, un metamodelo aprende a combinar predicciones.
-En el bagging clásico, usa el mismo modelo booststap aggregating, pero cambiamos la muestra y recibe el mismo peso.
+En el bagging clásico, usa el mismo modelo booststrap aggregating, pero se usa por separado la muestra y recibe el mismo peso.
 
 Breiman comparó el bagging con un solo árbol CART. La reducción relativa mediana del error fue del 30 % en once problemas de clasificación y del 40 % en cinco de regresión.
 
@@ -27,7 +27,7 @@ La de omitirlo es 1-(1/n).
 
 ¿Y para quedarse fuera de toda la muestra? Tiene que faltar las n veces.
 Cuando n crece, el resultado se acerca a e^-1 que se aproxima a un 36,8 %.
-Para evaluar un caso usamos los árboles que lo dejaron fuera. Eso es la evaluación out-of-bag.
+Ese 36,8 % de casos queda fuera de la remuestra de cada árbol. Eso es la evaluación out-of-bag.
 
 El resto, un 63,2 %, es la probabilidad de aparecer al menos una vez.
 Con mil casos, cada árbol ve unos 632 distintos y deja 368 fuera.
@@ -75,7 +75,7 @@ El MCC mide la correlación entre etiquetas reales y predichas.
 
 Aquí uNBBag obtiene la mejor G-mean y el peor MCC de los cuatro. CostBag invierte el orden.
 
-Si dijéramos siempre negativo, acertaríamos el 99,84 % de las veces y se nos escaparían todos los positivos.
+Si predijeramos siempre negativo, acertaríamos el 99,84 % de las veces y se nos escaparían todos los positivos.
 Además, con solo 4 o 5 positivos en una partición, detectar uno más aumenta la sensibilidad en 20 o 25 puntos porcentuales.
 
 ¿Qué pasa si en cada nodo elegimos al azar un subconjunto de variables candidatas para la división?
