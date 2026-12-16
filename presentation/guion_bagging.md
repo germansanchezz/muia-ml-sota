@@ -20,15 +20,17 @@ Breiman comparó el bagging con un solo árbol CART. La reducción relativa medi
 
 En el bootstrap, hacemos n extracciones al azar con reemplazamiento en los n casos.
 Tras cada extracción devolvemos el caso, así que puede repetirse.
-Imaginad cinco tarjetas, de la A a la E, se elige uno al azar y se sustituye. Esto se repite n veces.
+Imaginad cinco tarjetas, de la A a la E, se elige uno al azar y se reemplaza. Esto se repite n veces.
 
-En cada extracción tiene una probabilidad de uno entre n de salir.
-La de omitirlo es uno menos uno entre n.
+En cada extracción tiene una probabilidad de 1/n de salir.
+La de omitirlo es 1-(1/n).
+
 ¿Y para quedarse fuera de toda la muestra? Tiene que faltar las n veces.
-Cuando n crece, el resultado se acerca a uno dividido entre e, un 36,8 %.
-El resto, un 63,2 %, es la probabilidad de aparecer al menos una vez.
+Cuando n crece, el resultado se acerca a e^-1 que se aproxima a un 36,8 %.
+Para evaluar un caso usamos los árboles que lo dejaron fuera. Eso es la evaluación out-of-bag.
 
-Con mil casos, cada árbol ve unos 632 distintos. Para evaluar un caso usamos los árboles que lo dejaron fuera. Eso es la evaluación out-of-bag.
+El resto, un 63,2 %, es la probabilidad de aparecer al menos una vez.
+Con mil casos, cada árbol ve unos 632 distintos y deja 368 fuera.
 
 ## Diapositiva 6 · ¿Cuándo se compensan los errores? · 2:15–3:15
 
@@ -43,16 +45,15 @@ En la gráfica de la izquierda podemos observar cómo disminuye el error esperad
 En la gráfica de la derecha observamos que el ruido y el sesgo al cuadrado, así como la varianza individual, se mantienen constantes, mientras que la diversidad aumenta.
 
 Al tomar esperanzas (valor esperado), el error medio individual se descompone en ruido, sesgo al cuadrado y varianza.
-Por tanto,  añadir árboles puede reducir la varianza del promedio sin cambiar el sesgo.
+Por tanto, añadir árboles puede reducir la varianza del promedio sin cambiar el sesgo.
 
 
 ## Diapositiva 7 · ¿Cuánto cambia la predicción al retirar un dato? · 3:15–4:30
 
-Retiramos una observación i y medimos cuánto cambia, en un caso x, la proporción de votos positivos del bagging.
-A ese cambio absoluto lo llamamos Δ_i(x).
+Δ_i(x) mide el cambio en la proporción de votos positivos del bagging al retirar una observación i en el caso x.
 Repetimos la comparación retirando cada vez una observación distinta y contamos cuántos cambios superan un umbral ε.
 
-Calculando el promedio exacto con bootstrap ordinario, obtemenemos salidas entre 0 y 1.
+Calculando el promedio exacto con bootstrap ordinario, obtenemos salidas entre 0 y 1.
 
 La izquierda, la fracción de eliminaciones que superan ε.
 A la derecha, su límite teórico.
