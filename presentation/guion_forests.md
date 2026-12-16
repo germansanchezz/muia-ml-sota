@@ -79,11 +79,25 @@ El gráfico muestra clasificación. La garantía teórica es para regresión. Si
 
 ## 14 · Conclusiones y líneas futuras | 5:55–6:35
 
-Random Forest permite explorar distintas variables con poco ajuste. Rotation Forest cambia además los ejes de cada árbol y ofrece buenos resultados con variables continuas, a mayor coste. JARF muestra que una transformación compartida también puede funcionar bien si se aprende con las etiquetas.
+*[Señala la columna de random forest.]*
 
-Quedan tres preguntas. ¿Hasta dónde llega la teoría para los algoritmos originales? ¿Qué ocurre al añadir variables irrelevantes o categóricas? Y, con el mismo presupuesto de ajuste, ¿cómo queda Rotation Forest frente al *gradient boosting*?
+Resumiendo. Random forest es competitivo con poco ajuste. Aun así, por defecto queda el 37.º de 44 en TabArena.
 
-Esa última pregunta nos lleva al siguiente bloque.
+*[Señala la columna de rotation forest.]*
+
+Rotation forest va bien con variables continuas. Pero es más caro, y TabArena no lo incluye.
+
+*[Señala las tres preguntas.]*
+
+Quedan tres preguntas abiertas.
+
+Primera: ¿por qué funcionan los algoritmos originales? La teoría aún no lo explica del todo.
+
+Segunda: ¿cuándo compensa transformar el espacio? Por ejemplo, con muchas variables, con ruido o con variables categóricas.
+
+Tercera: ¿siguen siendo competitivos? Falta comparar rotation forest con el *gradient boosting* en las mismas condiciones.
+
+Esa pregunta nos lleva al siguiente bloque: el boosting.
 
 ## Posibles preguntas del profesor
 
