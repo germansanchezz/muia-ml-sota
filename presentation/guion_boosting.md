@@ -1,173 +1,123 @@
-GUIÓN BLOQUE III — BOOSTING
+# GUIÓN BLOQUE III — BOOSTING
 Duración estimada: 7 minutos.
 
+## DIAPOSITIVA 15 · INTRODUCCIÓN · 15 s
 
-DIAPOSITIVA 15. INTRODUCCIÓN (15 s)
+Hasta ahora hemos visto cómo combinar árboles entrenados por separado. En boosting, los entrenamos por etapas. Las predicciones acumuladas determinan qué debe corregir el siguiente modelo.
 
-Hasta ahora hemos visto métodos que entrenan modelos por separado y después combinan sus predicciones.
+## DIAPOSITIVA 16 · FUNDAMENTOS Y ADABOOST · 50 s
 
-El boosting introduce una diferencia fundamental: los modelos se entrenan secuencialmente, de manera que cada nuevo modelo intenta corregir los errores del conjunto anterior.
+En 1990, Schapire demostró que, en el marco PAC, si podemos aprender algo mejor que el azar bajo cualquier distribución, podemos combinar esos aprendices hasta alcanzar el error y la confianza requeridos.
 
+En 1997, Freund y Schapire llevaron la idea a la práctica con AdaBoost. Todos los ejemplos empiezan con el mismo peso. En cada ronda, los mal clasificados ganan peso relativo. Así, el siguiente clasificador presta más atención a los ejemplos difíciles.
 
-DIAPOSITIVA 16. FUNDAMENTOS Y ADABOOST (50 s)
+*Señalar la primera ecuación*
 
-El fundamento teórico del boosting se encuentra en el trabajo de Schapire de 1990. Su idea es que, bajo determinadas condiciones, podemos combinar clasificadores que predicen algo mejor que el azar para construir un clasificador mucho más preciso.
+En el voto final pesan más los clasificadores con menor error ponderado.
 
-En 1997 aparece AdaBoost, que lleva esta idea a la práctica.
+*Señalar la segunda ecuación*
 
-Inicialmente, todos los ejemplos de entrenamiento tienen el mismo peso. En cada ronda entrenamos un clasificador y aumentamos el peso relativo de los ejemplos mal clasificados. Así, el siguiente clasificador presta más atención a ellos.
+Friedman y sus colaboradores relacionaron estos pesos con la pérdida exponencial, que penaliza especialmente los errores cometidos con mucha seguridad.
 
-[Señalar la primera ecuación]
+## DIAPOSITIVA 17 · GRADIENT BOOSTING Y TREEBOOST · 55 s
 
-La predicción final se obtiene mediante un voto ponderado, dando mayor importancia a los clasificadores con menor error ponderado.
+En 2001, Friedman generalizó el ajuste a distintas pérdidas diferenciables.
 
-[Señalar la segunda ecuación]
+*Señalar la primera fórmula*
 
-Posteriormente, Friedman relacionó este mecanismo con la pérdida exponencial, que penaliza especialmente las predicciones incorrectas realizadas con mucha seguridad. Esto abrió la puerta a utilizar otras funciones de pérdida.
+Para cada ejemplo calculamos un pseudorresiduo, que es la derivada negativa de la pérdida respecto a la puntuación actual. Su signo indica si conviene subirla o bajarla.
 
+*Señalar la segunda fórmula*
 
-DIAPOSITIVA 17. GRADIENT BOOSTING Y TREEBOOST (55 s)
+Ajustamos un modelo a esos pseudorresiduos. La pérdida original fija el tamaño del paso y la tasa de aprendizaje lo reduce antes de actualizar la puntuación.
 
-En 2001, Friedman propone Gradient Boosting, que permite utilizar distintas funciones de pérdida diferenciables.
+*Señalar el árbol de la derecha*
 
-La idea es determinar cómo debemos corregir las predicciones actuales para reducir la pérdida.
+En TreeBoost, los pseudorresiduos guían los cortes y la pérdida original determina la corrección de cada hoja. Aquí una hoja baja la puntuación y la otra la sube. A estos conjuntos de árboles los llamamos GBDT.
 
-[Señalar la primera fórmula]
+## DIAPOSITIVA 18 · XGBOOST · 50 s
 
-Para ello calculamos los pseudorresiduos, que son el gradiente negativo de la pérdida respecto a las predicciones actuales. Estos nos indican en qué dirección debemos corregir la puntuación de cada ejemplo.
+*Señalar la ecuación superior*
 
-[Señalar la segunda fórmula]
+XGBoost usa la primera y la segunda derivada para aproximar cómo cambia la pérdida al añadir un árbol. También penaliza el número de hojas y las correcciones grandes. Así evalúa si la mejora de un corte compensa el aumento de complejidad.
 
-Entrenamos un nuevo modelo para aproximar esos pseudorresiduos y añadimos su contribución al conjunto, controlando el tamaño de la corrección mediante la tasa de aprendizaje. Después repetimos el proceso.
+La búsqueda aproximada usa cuantiles ponderados por la segunda derivada. Para los valores ausentes, aprende qué rama da más ganancia en cada corte.
 
-[Señalar el árbol de la derecha]
+*Señalar los resultados experimentales inferiores*
 
-Si utilizamos árboles, podemos aplicar correcciones diferentes según la región del espacio. Como vemos en el esquema, en una hoja disminuimos la puntuación y en la otra la aumentamos.
+En Higgs-1M, con búsqueda exacta, XGBoost tardó menos de un segundo por árbol frente a unos 28,5 de scikit-learn, con un AUC de prueba prácticamente idéntico.
 
-Estos conjuntos se conocen como GBDT y constituyen la base de las siguientes variantes.
+## DIAPOSITIVA 19 · LIGHTGBM · 45 s
 
+LightGBM reduce el coste de construir los histogramas que guían los cortes.
 
-DIAPOSITIVA 18. XGBOOST (50 s)
+*Señalar el bloque izquierdo*
 
-XGBoost, presentado en 2016, introduce mejoras en la construcción de los árboles y en la eficiencia del entrenamiento.
+GOSS calcula todos los gradientes, conserva las filas con los de mayor magnitud y muestrea el resto. Repondera esa muestra al estimar la ganancia del corte.
 
-[Señalar la ecuación superior]
+*Señalar el bloque derecho*
 
-Además del gradiente de la pérdida, utiliza su segunda derivada. Esto le proporciona información sobre la curvatura de la pérdida y permite estimar mejor el efecto de las correcciones.
+EFB agrupa columnas dispersas cuyos valores no nulos rara vez coinciden en la misma fila.
 
-También introduce términos de regularización que penalizan el número de hojas y las correcciones demasiado grandes.
+*Señalar la tabla inferior*
 
-De esta forma, al realizar un corte, XGBoost evalúa si la mejora que obtiene compensa el aumento de complejidad del árbol.
+En Allstate, activar ambas técnicas en el mismo motor de histogramas redujo el tiempo por iteración de 6,07 a 0,28 segundos. El AUC de prueba coincidió a cuatro decimales.
 
-También incorpora mecanismos para buscar cortes eficientemente y gestionar valores ausentes.
+## DIAPOSITIVA 20 · CATBOOST · 50 s
 
-[Señalar los resultados experimentales inferiores]
+CatBoost usa un orden aleatorio de los ejemplos para dos operaciones.
 
-En el experimento sobre Higgs-1M podemos observar una reducción considerable del tiempo de entrenamiento por árbol respecto a scikit-learn, manteniendo un AUC prácticamente idéntico.
+*Señalar el bloque izquierdo*
 
+Pensemos en codificar una ciudad mediante su proporción de ejemplos positivos. Para que la etiqueta de una fila no se filtre en su propia codificación, CatBoost usa las etiquetas anteriores de esa ciudad y un valor de referencia.
 
-DIAPOSITIVA 19. LIGHTGBM (45 s)
+*Señalar el bloque derecho*
 
-LightGBM, presentado en 2017, se centra principalmente en reducir el coste computacional del entrenamiento.
+En Ordered Boosting, el modelo que predice una fila se entrena solo con las anteriores. Así se reduce el desajuste entre las predicciones de entrenamiento y las de datos nuevos. Para calcular el gradiente sí se usa la etiqueta de la fila. En el conjunto Internet, el modo Plain obtuvo una pérdida logarítmica un 3,9 % mayor con la misma codificación.
 
-Para ello introduce dos técnicas.
+## DIAPOSITIVA 21 · LOS GBDT EN TABARENA · 55 s
 
-[Señalar el bloque izquierdo]
+TabArena compara modelos en 51 tareas tabulares. El Elo resume sus victorias, empates y derrotas por pares.
 
-La primera, GOSS, reduce el número de filas que se procesan al construir los árboles. Conserva los ejemplos con gradientes de mayor magnitud y selecciona una muestra del resto, ajustando sus pesos para compensarlo.
+*Señalar la tabla de la izquierda*
 
-[Señalar el bloque derecho]
+Al combinar configuraciones, lideran dos redes neuronales, RealMLP y TabM, seguidas de LightGBM y CatBoost.
 
-La segunda, EFB, reduce el número de columnas que se deben procesar, agrupando variables dispersas que rara vez tienen valores no nulos simultáneamente.
+*Señalar los resultados de la derecha*
 
-[Señalar la tabla inferior]
+Con una única configuración ajustada, CatBoost lidera. Combinar configuraciones de LightGBM mejora su Elo, pero multiplica por ocho la latencia mediana de predicción. TabPFNv2 lidera en los 33 conjuntos compatibles con sus límites. Los árboles siguen siendo competitivos, y su posición depende de la tarea y del coste asumible.
 
-En el experimento sobre Allstate, combinar ambas técnicas permite pasar de más de seis segundos por iteración a menos de tres décimas, manteniendo el mismo AUC a la precisión publicada.
+## DIAPOSITIVA 22 · ROBUSTEZ FRENTE AL RUIDO DE ETIQUETADO · 1 min 5 s
 
+¿Qué ocurre si AdaBoost aumenta el peso de un ejemplo porque su etiqueta es incorrecta?
 
-DIAPOSITIVA 20. CATBOOST (50 s)
+*Señalar el primer estudio*
 
-CatBoost, presentado en 2018, introduce dos mecanismos que buscan mejorar el uso de la información durante el entrenamiento.
+Long y Servedio mostraron un caso en el que un voto lineal con pérdida convexa decreciente, ajustado con ruido simétrico, falla en el 50 % de los ejemplos con etiquetas limpias.
 
-Ambos se basan en establecer un orden aleatorio entre los ejemplos.
+*Señalar el segundo estudio*
 
-[Señalar el bloque izquierdo]
+Mansour y sus colaboradores recuperaron las clases originales en ese mismo caso con MODABoost, que combina árboles y una pérdida simétrica.
 
-El primero se utiliza para codificar variables categóricas. Imaginemos que queremos representar una ciudad mediante la proporción de ejemplos positivos asociados a ella.
+*Señalar el tercer estudio*
 
-Si utilizamos todas las etiquetas, podríamos revelar indirectamente la etiqueta del propio ejemplo. Para evitarlo, CatBoost utiliza las etiquetas de las filas anteriores y un valor de referencia.
+RMBoost minimiza el error bajo la peor distribución compatible con los acuerdos estimados entre reglas y etiquetas.
 
-[Señalar el bloque derecho]
+*Señalar la tabla de la derecha*
 
-El segundo mecanismo, Ordered Boosting, obtiene la predicción de cada ejemplo mediante un modelo entrenado con las filas anteriores. Así reduce las diferencias entre las predicciones sobre datos de entrenamiento y sobre datos nuevos.
+En ocho tareas binarias, el error de RMBoost aumentó menos que el de AdaBoost tanto con ruido uniforme como dirigido. Con ruido uniforme, el error final fue del 19,7 % en RMBoost y del 22,3 % en AdaBoost. XGBoost con pérdida cuadrática se deterioró aún menos, pero partía de un error mayor. Conviene mirar tanto cuánto aumenta el error como su valor final.
 
-En el experimento inferior podemos observar una mejora de la pérdida logarítmica al utilizar Ordered Boosting.
+## DIAPOSITIVA 23 · CONCLUSIONES Y LÍNEAS FUTURAS · 35 s
 
+Las variantes intervienen en decisiones distintas, desde qué ejemplos pesan más hasta cómo se construyen los árboles. La elección depende de la tarea, la calidad de las etiquetas y el coste de ajuste y predicción.
 
-DIAPOSITIVA 21. LOS GBDT EN TABARENA (55 s)
+*Señalar las tres líneas futuras*
 
-Una vez conocidas las principales variantes, nos interesa saber si el boosting sigue siendo competitivo frente a los modelos más recientes.
+Queda por medir cómo compiten con redes y modelos fundacionales en datos de otros grupos o periodos, qué combinaciones de pérdida y arquitectura resisten mejor el ruido, y cómo escalan cuando igualamos los presupuestos de ajuste y latencia.
 
-Para ello analizamos TabArena, un benchmark publicado en 2025 que compara diferentes modelos en 51 tareas de datos tabulares.
+---
 
-La puntuación Elo nos indica la frecuencia con la que cada modelo supera a sus competidores.
-
-[Señalar la tabla de la izquierda]
-
-Cuando combinamos varias configuraciones de hiperparámetros, las primeras posiciones las ocupan dos redes neuronales, seguidas de LightGBM y CatBoost.
-
-Sin embargo, con una única configuración ajustada, CatBoost lidera la comparativa.
-
-[Señalar la tabla de la derecha]
-
-También podemos observar que combinar configuraciones de LightGBM mejora su rendimiento, pero multiplica por ocho el tiempo de predicción.
-
-Además, modelos fundacionales como TabPFNv2 lideran en los conjuntos compatibles con sus limitaciones.
-
-Por tanto, el boosting sigue siendo muy competitivo, aunque su rendimiento relativo depende del problema y del coste computacional.
-
-
-DIAPOSITIVA 22. ROBUSTEZ FRENTE AL RUIDO DE ETIQUETADO (1 min 5 s)
-
-Otra cuestión importante es qué ocurre cuando algunas etiquetas del conjunto de entrenamiento son incorrectas.
-
-Recordemos que AdaBoost presta especial atención a los ejemplos mal clasificados. Esto puede ser un problema si el modelo intenta corregir una predicción que realmente era correcta, pero cuya etiqueta es errónea.
-
-[Señalar el primer estudio]
-
-En 2010, Long y Servedio demostraron este problema mediante un contraejemplo en el que el clasificador terminaba cometiendo un error del 50 % sobre las etiquetas originales.
-
-[Señalar el segundo estudio]
-
-En 2023, Mansour y sus colaboradores demostraron que, utilizando una arquitectura más flexible y una pérdida adecuada, era posible resolver ese mismo caso.
-
-[Señalar el tercer estudio]
-
-Más recientemente, RMBoost propone minimizar el error en el peor escenario compatible con la información disponible.
-
-[Señalar la tabla de la derecha]
-
-En los resultados podemos observar que RMBoost empeora bastante menos que AdaBoost cuando introducimos ruido.
-
-XGBoost con pérdida cuadrática se deteriora todavía menos, pero parte de un error inicial mayor.
-
-Por tanto, debemos distinguir entre cuánto empeora un modelo al introducir ruido y cuál es su error final. La robustez depende tanto de la función de pérdida como de la arquitectura y del tipo de ruido.
-
-
-DIAPOSITIVA 23. CONCLUSIONES Y LÍNEAS FUTURAS (35 s)
-
-Como conclusión, vemos que cada variante del boosting trata de mejorar un aspecto diferente del aprendizaje.
-
-AdaBoost introduce la reponderación de ejemplos, Gradient Boosting generaliza las correcciones, XGBoost mejora la optimización, LightGBM la eficiencia y CatBoost el uso de la información durante el entrenamiento.
-
-[Señalar las tres líneas futuras]
-
-A partir de nuestra revisión identificamos tres líneas de investigación: estudiar su competitividad frente a los nuevos modelos, mejorar su robustez ante datos de baja calidad y evaluar su eficiencia bajo presupuestos computacionales equivalentes.
-
-En definitiva, no existe una variante universalmente superior, sino que su elección depende del problema.
-
-
-ESQUEMA MENTAL PARA MEMORIZAR EL BLOQUE
+## ESQUEMA MENTAL PARA MEMORIZAR EL BLOQUE
 
 - AdaBoost: dar más importancia a los ejemplos mal clasificados.
 - Gradient Boosting: corregir las predicciones mediante el gradiente negativo de la pérdida.
