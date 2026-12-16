@@ -16,6 +16,8 @@ En el bagging clásico, usa el mismo modelo booststrap aggregating, pero se usa 
 
 Breiman comparó el bagging con un solo árbol CART. La reducción relativa mediana del error fue del 30 % en once problemas de clasificación y del 40 % en cinco de regresión.
 
+Hemos visto que combinar árboles puede reducir el error. Pero ¿cómo conseguimos que los árboles sean diferentes si utilizamos el mismo algoritmo y los mismos datos? Para ello utilizamos el bootstrap.
+
 ## Diapositiva 5 · Bootstrap · 1:00–2:15
 
 En el bootstrap, hacemos n extracciones al azar con reemplazamiento en los n casos.
@@ -32,9 +34,10 @@ Ese 36,8 % de casos queda fuera de la remuestra de cada árbol. Eso es la evalua
 El resto, un 63,2 %, es la probabilidad de aparecer al menos una vez.
 Con mil casos, cada árbol ve unos 632 distintos y deja 368 fuera.
 
+Ahora cada árbol se entrena con una muestra diferente. Pero ¿por qué combinar sus predicciones puede reducir el error? Aquí entra en juego la diversidad.
+
 ## Diapositiva 6 · ¿Cuándo se compensan los errores? · 2:15–3:15
 
-¿Cómo compensan los errores?
 En un caso x, tenemos fb(x) que es la predicción del árbol
 y f̄b_(x) es la media de los B árboles.
 
@@ -45,8 +48,8 @@ En la gráfica de la izquierda podemos observar cómo disminuye el error esperad
 En la gráfica de la derecha observamos que el ruido y el sesgo al cuadrado, así como la varianza individual, se mantienen constantes, mientras que la diversidad aumenta.
 
 Al tomar esperanzas (valor esperado), el error medio individual se descompone en ruido, sesgo al cuadrado y varianza.
-Por tanto, añadir árboles puede reducir la varianza del promedio sin cambiar el sesgo.
 
+Hemos visto que promediar predicciones puede reducir la varianza sin cambiar el sesgo. Pero volvamos a la pregunta inicial. ¿Hasta qué punto conseguimos que la predicción sea estable si retiramos un único dato de entrenamiento?
 
 ## Diapositiva 7 · ¿Cuánto cambia la predicción al retirar un dato? · 3:15–4:30
 
@@ -64,9 +67,11 @@ Como contamos eliminaciones enteras, a lo sumo 42 superan el umbral.
 Con B árboles, el azar del remuestreo eleva el umbral a ε + r_B.
 A igual confianza, r_B es inversamente proporcional a la raíz cuadrada de B.
 
+Volvamos al promedio exacto. Sabemos que, como máximo, 42 eliminaciones pueden superar el umbral. Pero ¿qué ocurre si precisamente entre ellas se encuentran los 23 casos positivos?
+
 ## Diapositiva 8 · ¿Quedan protegidos los 23 positivos? · 4:30–6:00
 
-En CreditCardSubset hay 23 positivos entre 14 240 casos y los 23 caben entre esas 42 posibles eliminaciones influyentes.
+La cota permite que esto ocurra, pero no nos dice si ocurre en CreditCardSubset.
 Para saber si influyen tanto, habría que medir los cambios por clase.
 
 La tabla compara cuatro variantes de bagging
@@ -78,5 +83,6 @@ Aquí uNBBag obtiene la mejor G-mean y el peor MCC de los cuatro. CostBag invier
 Si predijeramos siempre negativo, acertaríamos el 99,84 % de las veces y se nos escaparían todos los positivos.
 Además, con solo 4 o 5 positivos en una partición, detectar uno más aumenta la sensibilidad en 20 o 25 puntos porcentuales.
 
-¿Qué pasa si en cada nodo elegimos al azar un subconjunto de variables candidatas para la división?
+La estabilidad global no garantiza que detectemos correctamente los casos minoritarios. Además, si todos los árboles cometen los mismos errores, el voto mayoritario apenas ayuda. Hasta ahora hemos introducido diversidad cambiando las observaciones de entrenamiento. ¿Y si también introducimos aleatoriedad en las variables que utiliza cada árbol?
+
 ---
