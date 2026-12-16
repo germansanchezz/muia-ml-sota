@@ -3,33 +3,33 @@ Duración estimada: 7 minutos.
 
 ## DIAPOSITIVA 15 · INTRODUCCIÓN · 15 s
 
-Hasta ahora hemos visto cómo combinar modelos entrenados por separado. En boosting, el orden importa. Miramos qué errores sigue cometiendo el conjunto y, a partir de ahí, decidimos cómo entrenar el siguiente modelo.
+Hasta ahora hemos visto cómo combinar modelos entrenados por separado. En boosting, el orden importa. Lo que el conjunto aún necesita corregir guía el entrenamiento del siguiente modelo.
 
 ## DIAPOSITIVA 16 · FUNDAMENTOS Y ADABOOST · 50 s
 
-En 1990, Schapire demostró que, bajo las condiciones del marco PAC, basta con aprender algo mejor que el azar bajo cualquier distribución para construir un conjunto que alcance el error y la confianza requeridos.
+En 1990, Schapire demostró que podemos construir un clasificador preciso combinando modelos que apenas superan al azar. Eso sí, deben poder superar al azar aunque cambiemos cómo se distribuyen los ejemplos.
 
 En 1997, AdaBoost llevó esa idea a la práctica. Todos los ejemplos empiezan con el mismo peso. Si un clasificador falla en un ejemplo, ese ejemplo gana peso relativo y cuenta más al entrenar el siguiente.
 
 *Señalar la primera ecuación*
 
-Al final, cada clasificador emite un voto. Cuanto menor es su error ponderado, más pesa su voto.
+Al final, cada clasificador emite un voto. Cuantos menos errores comete al tener en cuenta el peso de los ejemplos, más vale su voto.
 
 *Señalar la segunda ecuación*
 
-Friedman y sus colaboradores relacionaron estos pesos con la pérdida exponencial. Si el conjunto se equivoca con mucha seguridad, la pérdida es grande y ese ejemplo condiciona más la siguiente ronda.
+Friedman y sus colaboradores relacionaron estos pesos con la pérdida exponencial. Si el conjunto se equivoca con mucha seguridad, la pérdida es grande y ese ejemplo gana importancia en la siguiente ronda.
 
 ## DIAPOSITIVA 17 · GRADIENT BOOSTING Y TREEBOOST · 55 s
 
-¿Cómo decidimos qué corregir si cambiamos la función de pérdida? En 2001, Friedman propuso usar su gradiente.
+¿Cómo decidimos qué corregir si cambiamos la función de pérdida? Friedman propuso mirar su pendiente.
 
 *Señalar la primera fórmula*
 
-Para cada ejemplo miramos la pendiente de la pérdida en su puntuación actual. Si al subir la puntuación la pérdida aumenta, nos interesa bajarla. El pseudorresiduo es esa pendiente con el signo cambiado.
+Imaginad que subimos un poco la puntuación de un ejemplo. Si la pérdida aumenta, conviene bajar la puntuación. El pseudorresiduo indica esa dirección. Se calcula cambiando el signo de la pendiente.
 
 *Señalar la segunda fórmula*
 
-Entrenamos un modelo para aproximar esas correcciones. La pérdida original sirve para elegir el tamaño del paso y la tasa de aprendizaje lo reduce. Con las puntuaciones actualizadas, volvemos a calcular los pseudorresiduos.
+Entrenamos un modelo para aproximar esas correcciones. Con la función de pérdida elegimos cuánto corregir y con la tasa de aprendizaje damos un paso más pequeño. Después recalculamos los pseudorresiduos.
 
 *Señalar el árbol de la derecha*
 
@@ -39,21 +39,21 @@ Si usamos un árbol, podemos corregir de forma distinta a cada grupo de ejemplos
 
 *Señalar la ecuación superior*
 
-En XGBoost, la pendiente indica cómo empieza a cambiar la pérdida y la segunda derivada indica cómo cambia esa pendiente. Las dos ayudan a estimar qué pasa al añadir un árbol.
+XGBoost se fija en la pendiente de la pérdida y también en su curvatura, que mide con la segunda derivada. Así estima mejor cuánto cambiará la pérdida al añadir un árbol.
 
-Imaginad que dividimos una hoja en dos. Ahora podemos dar una corrección distinta a cada grupo, pero el árbol se hace más complejo. XGBoost compara esa mejora con la penalización por añadir hojas y asignarles correcciones grandes.
+Imaginad que dividimos una hoja en dos. Ahora podemos dar una corrección distinta a cada grupo, pero el árbol se hace más complejo. XGBoost comprueba si la mejora compensa añadir una hoja y penaliza las correcciones demasiado grandes.
 
 *Señalar los resultados experimentales inferiores*
 
-En Higgs-1M, con búsqueda exacta, XGBoost tardó menos de un segundo por árbol frente a unos 28,5 de scikit-learn. El AUC de prueba fue prácticamente el mismo en ese experimento.
+En el conjunto de datos Higgs-1M, XGBoost tardó menos de un segundo por árbol. Scikit-learn tardó unos 28,5 segundos. Con esa búsqueda exacta, ambos lograron un AUC de prueba casi idéntico.
 
 ## DIAPOSITIVA 19 · LIGHTGBM · 45 s
 
-LightGBM busca ahorrar trabajo al evaluar los cortes. Podemos pensar en dos formas de hacerlo, una por filas y otra por columnas.
+LightGBM ahorra trabajo al evaluar los cortes. Actúa sobre las filas y sobre las columnas.
 
 *Señalar el bloque izquierdo*
 
-Por filas, GOSS calcula todos los gradientes, conserva las filas con los de mayor magnitud y toma una muestra del resto. Las filas muestreadas reciben más peso para representar a las que se han quedado fuera.
+GOSS calcula el gradiente de cada fila. Conserva todas las filas donde el gradiente es más grande en valor absoluto y toma una muestra del resto. Da más peso a esa muestra para representar a las filas que dejó fuera.
 
 *Señalar el bloque derecho*
 
@@ -61,7 +61,7 @@ Por columnas, EFB aprovecha que algunas variables casi nunca tienen valores no n
 
 *Señalar la tabla inferior*
 
-En Allstate, con el mismo motor, el tiempo por iteración bajó de 6,07 a 0,28 segundos al activar ambas técnicas. El AUC coincidió a cuatro decimales.
+En el conjunto de datos Allstate, activar ambas técnicas en el mismo motor redujo el tiempo por iteración de 6,07 a 0,28 segundos. El AUC coincidió a cuatro decimales.
 
 ## DIAPOSITIVA 20 · CATBOOST · 50 s
 
@@ -69,11 +69,11 @@ CatBoost usa un orden aleatorio de los ejemplos para resolver dos problemas de e
 
 *Señalar el bloque izquierdo*
 
-Imaginad que representamos una ciudad con la proporción de ejemplos positivos. Si solo hay una fila de esa ciudad, esa proporción revelaría su propia etiqueta. CatBoost calcula la proporción usando las filas anteriores de la misma ciudad y un valor de referencia.
+Imaginad que representamos una ciudad con la proporción de ejemplos positivos. Si solo hay una fila de esa ciudad, la proporción sería cero o uno y revelaría su etiqueta. CatBoost calcula la proporción usando las filas anteriores de la misma ciudad y un valor de referencia.
 
 *Señalar el bloque derecho*
 
-Ordered Boosting aplica esa idea al ajuste. Si el modelo ya se entrenó con una fila, su predicción para esa fila puede ser demasiado optimista. Por eso la predice con un modelo que solo ha visto las anteriores. La etiqueta de esa fila se usa después para calcular cuánto hay que corregir la predicción. En el conjunto Internet, Ordered obtuvo menor pérdida logarítmica que Plain con la misma codificación.
+Ordered Boosting aplica esa idea al ajuste. Si el modelo ya ha visto una fila al entrenarse, predecirla puede resultarle más fácil que predecir una nueva. Por eso, para predecir cada fila, CatBoost usa un modelo entrenado solo con las anteriores. La etiqueta de esa fila se usa después para calcular cuánto hay que corregir la predicción. En el conjunto de datos Internet, con la misma codificación, Ordered logró una pérdida logarítmica menor que el modo estándar.
 
 ## DIAPOSITIVA 21 · LOS GBDT EN TABARENA · 55 s
 
@@ -81,19 +81,19 @@ Ordered Boosting aplica esa idea al ajuste. Si el modelo ya se entrenó con una 
 
 *Señalar la tabla de la izquierda*
 
-Cuando combinamos varias configuraciones por método, las dos primeras posiciones son para redes neuronales. Después vienen LightGBM y CatBoost.
+Al combinar varias configuraciones por método, dos redes neuronales lideran por Elo. LightGBM queda tercero y CatBoost cuarto.
 
 *Señalar los resultados de la derecha*
 
-Con una sola configuración ajustada, CatBoost lidera. Fijaos en LightGBM. Combinar configuraciones mejora su Elo, pero multiplica por ocho el tiempo mediano de predicción. Y TabPFNv2 lidera en los 33 conjuntos compatibles con sus límites. Qué modelo conviene depende también de cuánto podemos gastar al predecir.
+Con una sola configuración ajustada, CatBoost lidera. En LightGBM, combinar configuraciones mejora su Elo, pero multiplica por ocho el tiempo mediano de predicción. TabPFNv2 lidera en los 33 conjuntos donde se pudo aplicar. La elección también depende del tiempo que podemos dedicar a cada predicción.
 
 ## DIAPOSITIVA 22 · ROBUSTEZ FRENTE AL RUIDO DE ETIQUETADO · 1 min 5 s
 
-Volvamos a AdaBoost. Si una etiqueta está equivocada, el modelo puede dar más peso a un ejemplo porque acertaba su clase real y eso cuenta como un fallo frente a la etiqueta que recibió.
+Volvamos a AdaBoost. Si una etiqueta está mal, acertar la clase real cuenta como un fallo. AdaBoost puede entonces dar más peso a ese ejemplo.
 
 *Señalar el primer estudio*
 
-Long y Servedio construyeron un caso en el que un voto lineal con pérdida convexa decreciente, ajustado con ruido simétrico, acaba fallando en el 50 % de los ejemplos al evaluarlo con las etiquetas originales.
+Long y Servedio mostraron hasta dónde puede llegar el problema. En su contraejemplo, tras entrenar con etiquetas alteradas, el modelo falla en la mitad de los ejemplos cuando lo evaluamos con las etiquetas originales.
 
 *Señalar el segundo estudio*
 
@@ -101,19 +101,19 @@ Mansour y sus colaboradores resolvieron ese mismo caso con árboles y una pérdi
 
 *Señalar el tercer estudio*
 
-RMBoost considera varias distribuciones compatibles con lo que sabemos sobre cuánto concuerdan las reglas con las etiquetas observadas y elige el predictor que mejor se comporta en su peor caso.
+Con las etiquetas observadas, RMBoost estima cuánto acierta cada regla. Esas estimaciones admiten varios escenarios. RMBoost elige el predictor con el menor error en el peor escenario compatible.
 
 *Señalar la tabla de la derecha*
 
-En estas ocho tareas, RMBoost se deterioró menos que AdaBoost con ambos tipos de ruido. Con ruido uniforme, el error final fue del 19,7 % frente al 22,3 % de AdaBoost. XGBoost con pérdida cuadrática se deterioró aún menos, pero partía de un error mayor. Por eso conviene mirar cuánto aumenta el error y en qué valor acaba.
+En las ocho tareas, el error de RMBoost subió menos que el de AdaBoost con ambos tipos de ruido. Con ruido uniforme, terminó en un 19,7 % frente al 22,3 % de AdaBoost. En XGBoost con pérdida cuadrática, el error subió aún menos, pero ya era mayor antes de añadir ruido. Importa cuánto empeora y también con qué error termina.
 
 ## DIAPOSITIVA 23 · CONCLUSIONES Y LÍNEAS FUTURAS · 35 s
 
-La idea común es corregir el conjunto por etapas. AdaBoost cambia el peso de los ejemplos y Gradient Boosting usa la pérdida para orientar cada corrección. La elección depende de la tarea, de la calidad de las etiquetas y de cuánto cuesta entrenar y predecir.
+La idea común es corregir el conjunto por etapas. AdaBoost cambia el peso de los ejemplos y Gradient Boosting usa la pérdida para orientar cada corrección. XGBoost usa la curvatura de la pérdida y penaliza los cortes que añaden complejidad. LightGBM ahorra trabajo al muestrear filas y agrupar columnas. CatBoost usa el orden de las filas para codificar categorías y ajustar el modelo. La elección depende de la tarea, la calidad de las etiquetas y el coste de entrenar y predecir.
 
 *Señalar las tres líneas futuras*
 
-Queda por estudiar cómo compiten con modelos recientes en datos de otros grupos o periodos, qué combinaciones de pérdida y arquitectura resisten mejor el ruido, y cómo escalan cuando igualamos los presupuestos de ajuste y latencia.
+Quedan tres preguntas. ¿Cómo compiten con modelos recientes en otros grupos o periodos? ¿Qué combinaciones de pérdida y arquitectura resisten mejor el ruido? ¿Cómo escalan con el mismo presupuesto de ajuste y predicción?
 
 ---
 
