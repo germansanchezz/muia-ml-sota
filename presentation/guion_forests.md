@@ -1,108 +1,124 @@
-# Random forest y rotation forest · Guion de exposición
+# Random forest y rotation forest · Guion de 7 minutos
 
 Chen Yue Shan · Machine Learning · UPM
 
 Duración objetivo de 6 minutos y 30 segundos, con 30 segundos de margen. Las indicaciones entre corchetes son para ti y no debes leerlas en voz alta.
 
+Hilo conductor: aleatorización → limitaciones de los cortes → rotaciones → evidencia experimental → limitaciones del PCA → transformaciones supervisadas → problemas abiertos.
+
 ## Diapositiva 9 · Portada · 15 s
 
-Venimos del bagging. ¿Qué ganamos si, además de cambiar los datos que ve cada árbol, cambiamos las variables que puede usar o incluso los ejes sobre los que corta?
+Con el *bagging* cambiamos los ejemplos que ve cada árbol. Pero ¿qué pasa si, aun así, todos eligen la misma variable y pasan por alto la misma señal?
 
-## Diapositiva 10 · ¿Por qué funciona random forest? · 1 min 30 s
+## Diapositiva 10 · ¿Por qué funciona random forest? · 1 min 40 s
+
+Ahí entra *random forest*. En cada nodo, el parámetro *m-try* limita cuántas variables se ofrecen al árbol.
+
+Ahora bien, ¿hasta qué punto entendemos realmente por qué funciona?
 
 *[Señala el recuadro.]*
 
-En random forest, el parámetro m-try indica cuántas variables elegidas al azar puede considerar el árbol en cada nodo. ¿Por qué ayuda limitar esa elección?
+La revisión de Scornet y Hooker de 2026 señala que gran parte de la teoría existente estudia versiones simplificadas del algoritmo.
 
-Antes conviene distinguir dos ideas. Scornet y Hooker explican que buena parte de la teoría estudia versiones simplificadas. Un preprint de Chetverikov y sus colaboradores muestra que, en regresión con una sola variable, bootstrap y tamaño mínimo de nodo fijo, el bosque puede ser inconsistente.
+**Un trabajo reciente de Chetverikov muestra precisamente las consecuencias de estas limitaciones.** En regresión con una sola variable, bootstrap y tamaño mínimo de nodo fijo, demuestra que el bosque puede ser inconsistente.
 
-Al aumentar el número de árboles, *B*, la predicción se estabiliza. Aun así, al aumentar el número de observaciones, *n*, esa predicción podría seguir lejos de la función real.
+Es decir, aumentar el número de árboles estabiliza la predicción, pero no garantiza que aprendamos la función verdadera al aumentar los datos.
 
-*[Señala las dos columnas.]*
+*[Señala la tabla.]*
 
-Mentch y Zhou proponen que elegir menos variables reduce los grados de libertad y regulariza el modelo. Esto ayuda cuando la relación señal-ruido es baja.
+Otra cuestión abierta es por qué ayuda seleccionar variables aleatoriamente.
 
-Liu y Mazumder encuentran otra ventaja con una relación señal-ruido alta. Algunos árboles descubren señales que el bagging suele pasar por alto. Así puede reducirse también el sesgo.
+Mentch y Zhou lo explican mediante la regularización implícita. Al reducir las variables disponibles, disminuyen los grados de libertad, lo que resulta especialmente beneficioso cuando hay mucho ruido.
 
-Según la revisión de Probst, ajustar solo m-try mejora el AUC medio en seis milésimas. Ajustarlo todo lo mejora en una centésima.
+**Sin embargo, esta explicación deja una pregunta abierta. ¿Por qué también funciona cuando la relación señal-ruido es alta?**
 
-⏱ Tiempo acumulado: 1:45
+Liu y Mazumder muestran que la aleatorización también puede reducir el sesgo, permitiendo descubrir señales que el *bagging* pasa por alto.
 
-## Diapositiva 11 · Rotation forest y la forma del corte · 1 min 15 s
+Ambas explicaciones son complementarias y ayudan a entender la importancia práctica de *m-try*. Según Probst, ajustarlo individualmente mejora el AUC en 0,006, frente a 0,010 ajustando todos los hiperparámetros.
 
-*[Señala primero la escalera y después la diagonal.]*
+⏱ Acumulado: 1:55
 
-Ahora fijaos en esta frontera diagonal. Un árbol que solo corta por una variable cada vez necesita una escalera de cortes para aproximarla. Si giramos los ejes en la dirección adecuada, basta uno.
+## Diapositiva 11 · Rotation forest y geometría de los cortes · 1 min 5 s
 
-Esa es la idea de rotation forest. Para cada árbol, se agrupan las variables al azar y se aplica un PCA por grupo sobre muestras de datos. Se conservan todas las componentes y se entrena el árbol con todos los ejemplos rotados.
+Hasta aquí hemos hablado de cómo seleccionar mejores variables. Pero ¿qué ocurre cuando las variables relevantes se encuentran y, aun así, la forma del corte limita al árbol?
 
-El PCA busca máxima varianza, que puede no coincidir con la dirección que mejor separa las clases.
+*[Señala el dibujo.]*
 
-*[Señala la columna «Nivel».]*
+Por ejemplo, ante una frontera diagonal, random forest necesita construir esta escalera de cortes. Si rotamos adecuadamente los ejes, podemos resolverlo con uno solo.
 
-La tabla muestra dónde cambia la dirección del corte. Rotation forest cambia los ejes por árbol. Las rotaciones densas mezclan muchas variables. SPORF combina pocas en cada nodo.
+Esta es la motivación de rotation forest, propuesto por Rodríguez en 2006.
 
-En 105 conjuntos, SPORF obtuvo mejores resultados globales que random forest, XGBoost y las rotaciones densas, sensibles a las variables de ruido.
+Cada árbol utiliza agrupaciones aleatorias de variables, aplica PCA por bloques conservando todas las componentes y se entrena con todos los datos rotados.
 
-⏱ Tiempo acumulado: 3:00
+**A partir de esta idea surge otra cuestión. ¿Cuál es la mejor manera de transformar el espacio?**
 
-## Diapositiva 12 · Evidencia experimental de rotation forest · 1 min 25 s
+Tomita propone SPORF, que utiliza proyecciones dispersas en cada nodo. En 105 conjuntos supera a random forest, XGBoost y las rotaciones densas, mostrando la importancia de evitar la incorporación de variables irrelevantes.
 
-*[Señala la tabla izquierda.]*
+⏱ Acumulado: 3:00
 
-¿Compensa rotar? En el estudio original de Rodríguez, rotation forest superó a random forest y a AdaBoost en la comparación sobre 33 conjuntos.
+## Diapositiva 12 · Evidencia experimental · 1 min 25 s
 
-El preprint de Bagnall comparó modelos ajustados en 39 conjuntos con variables continuas. Rotation forest destacó en error, AUC y log-verosimilitud negativa. En error balanceado, la ventaja no fue significativa.
+Pero ¿hasta qué punto estas transformaciones mejoran realmente el rendimiento?
 
-Juez-Gil llevó el método a Spark, con hasta 11 millones de ejemplos. Ganó en cuatro de seis conjuntos frente a un random forest sin ajustar.
+El trabajo original de Rodríguez obtiene mejores resultados que random forest y AdaBoost en 33 conjuntos, aunque utiliza únicamente diez árboles.
 
-La variante semisupervisada de Ramírez-Sanz no mostró una mejora global significativa en 54 conjuntos.
+**Esto plantea si la ventaja se mantiene frente a competidores ajustados y en evaluaciones más exhaustivas.**
 
-*[Señala la fila de Random Forest y la de Rotation Forest de la tabla derecha.]*
+Bagnall aborda esta cuestión en 2020. En 39 conjuntos con variables continuas, rotation forest supera a sus competidores ajustados en error, AUC y log-verosimilitud negativa, aunque no encuentra una ventaja significativa en error balanceado.
 
-Con 200 árboles, el acierto medio pasa del 85 % al 87 %. Las cuatro variantes con PCA rondan ese 87 %. Esto sugiere que el PCA explica buena parte de la mejora.
+*[Señala la ablación.]*
 
-La contrapartida es el coste. Cuando rotation forest tardaba más de diez minutos, entrenar sus 200 árboles llevó de media 11,6 veces lo que tardó random forest con 500.
+Lo especialmente interesante de este trabajo es que también intenta identificar de dónde procede la mejora.
 
-⏱ Tiempo acumulado: 4:25
+Las variantes sin PCA alcanzan entre un 80 y un 85 % de acierto, mientras que las cuatro variantes con PCA rondan el 87 %.
+
+**Esto sugiere que buena parte de la mejora procede del PCA, pero deja abierta la importancia de utilizar bloques.**
+
+La contrapartida es el coste computacional, que en los problemas más lentos alcanza una media de 11,6 veces el tiempo de random forest, con 200 y 500 árboles respectivamente.
+
+Esta limitación de escalabilidad se aborda en el trabajo de Juez-Gil mediante Spark. Por otra parte, Ramírez-Sanz extiende el método al aprendizaje semisupervisado, aunque sin mejoras globales significativas.
+
+⏱ Acumulado: 4:25
 
 ## Diapositiva 13 · JARF y el papel del PCA · 1 min 20 s
 
-En ICLR 2026, Rauniyar presentó JARF. Este método aprende una sola transformación supervisada para todo el bosque. Usa los gradientes estimados de un random forest previo, así que depende de lo bien que se estimen.
+**Si el PCA explica buena parte de la mejora observada por Bagnall, ¿bastaría con aplicarlo una sola vez antes de entrenar random forest?**
 
-*[Señala el gráfico.]*
+*[Señala las dos filas inferiores del gráfico.]*
 
-En 15 conjuntos de clasificación, JARF alcanza un kappa medio de 0,81. Esta medida corrige el acuerdo esperado por azar. Los demás métodos rondan el 0,71.
+Curiosamente, en el trabajo de Rauniyar de 2026 ocurre lo contrario. El kappa disminuye de 0,704 a 0,692.
 
-Son pocos conjuntos y la comparación principal carece de contrastes estadísticos.
+Una posible explicación es que Bagnall recalcula el PCA para cada árbol, mientras que aquí se utiliza una transformación común. Sin embargo, las diferencias entre protocolos impiden aislar este efecto.
 
-*[Señala la fórmula.]*
+Además, el PCA presenta una limitación fundamental. Maximiza la varianza, pero esas direcciones pueden no ser las mejores para separar las clases.
 
-En regresión, si bastan unas pocas direcciones relevantes y se estiman bien, el exponente de la cota de riesgo depende de su número, *r*. El total de variables, *p*, queda fuera del exponente.
+**JARF aborda precisamente esta cuestión mediante una transformación supervisada**, aprendida a partir de los gradientes de un random forest previo.
 
-*[Señala la última línea.]*
+En clasificación alcanza un kappa medio de 0,81, frente a valores próximos a 0,71 de sus competidores.
 
-Volvamos al PCA. En este estudio, aplicar un solo PCA antes de entrenar el bosque empeoró el resultado de random forest. En Bagnall, aplicar un PCA global por árbol dio resultados similares al PCA por bloques.
+En regresión, proporciona una garantía teórica bajo determinadas hipótesis, cuya tasa depende de la dimensión intrínseca *r*.
 
-Quizá importe variar los ejes entre árboles. Los estudios usan protocolos distintos y no permiten aislar ese efecto.
+Los resultados son prometedores, aunque la comparación principal incluye únicamente 15 conjuntos de clasificación y carece de contrastes estadísticos.
 
-⏱ Tiempo acumulado: 5:45
+⏱ Acumulado: 5:45
 
 ## Diapositiva 14 · Conclusiones y líneas futuras · 45 s
 
-Random forest funciona bien con poco ajuste, aunque por defecto quedó en el puesto 37 de 44 en TabArena, versión 0.1. Rotation forest destaca con variables continuas, pero cuesta más entrenarlo y TabArena no lo evaluó.
+En conjunto, la literatura muestra dos estrategias para mejorar los bosques de árboles. Random forest introduce diversidad mediante la selección aleatoria de variables y rotation forest mediante la transformación del espacio.
 
-Quedan tres preguntas.
+Random forest sigue siendo competitivo con poco ajuste, aunque ocupa el puesto 37 de 44 en TabArena con su configuración por defecto.
 
-¿Qué explica el rendimiento de los algoritmos originales?
+Rotation forest presenta buenos resultados con variables continuas, pero tiene un coste mayor y está ausente de esta comparativa.
 
-¿Cuándo compensa rotar si hay muchas variables irrelevantes o categóricas?
+**De esta revisión se desprenden tres preguntas abiertas.**
 
-Y, con las mismas condiciones de evaluación, ¿cómo quedaría rotation forest frente a un gradient boosting bien ajustado?
+- ¿Hasta dónde llega la teoría para explicar los algoritmos originales?
+- ¿En qué condiciones compensa transformar el espacio?
+- ¿Siguen siendo competitivos frente a métodos modernos de *gradient boosting* bajo un protocolo común?
 
-Con esa pregunta pasamos al boosting.
+Y esta última pregunta nos lleva al siguiente bloque de la presentación.
 
-⏱ Tiempo acumulado: 6:30
+⏱ Acumulado objetivo: 6:30
 
 ## Posibles preguntas del profesor
 
@@ -143,15 +159,11 @@ Corresponde a RF por defecto en la versión 0.1. La comparativa incluye 51 conju
 | Diapositiva | Duración | Acumulado |
 |---|---:|---:|
 | 9 · Portada | 0:15 | 0:15 |
-| 10 · Random forest | 1:30 | 1:45 |
-| 11 · Rotation forest | 1:15 | 3:00 |
+| 10 · Random forest | 1:40 | 1:55 |
+| 11 · Rotation forest | 1:05 | 3:00 |
 | 12 · Evidencia experimental | 1:25 | 4:25 |
 | 13 · JARF | 1:20 | 5:45 |
 | 14 · Conclusiones | 0:45 | 6:30 |
 | Margen | 0:30 | 7:00 |
 
-Si vas tarde, en la diapositiva 12 puedes resumir los trabajos de Juez-Gil y Ramírez-Sanz en una sola frase:
-
-> También se ha llevado a Spark y al aprendizaje semisupervisado, con resultados que dependen de la comparación.
-
-Así ahorras aproximadamente 15 segundos sin eliminar ninguna línea de investigación.
+Los tiempos son orientativos hasta hacer un ensayo real. Si vas tarde, en la diapositiva 12 puedes omitir el último párrafo, sobre Juez-Gil y Ramírez-Sanz.
